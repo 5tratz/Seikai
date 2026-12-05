@@ -16,6 +16,7 @@ import {
   setPollSeconds,
   setTrackingEnabled,
 } from "../../services/app";
+import { getOverlayVisible, setOverlayVisible } from "../../services/overlay";
 
 const POLL_OPTIONS = [
   { value: 60, label: "Every minute" },
@@ -47,6 +48,15 @@ export function LiveTrackingScreen() {
     mutationFn: async (action: () => Promise<unknown>) => action(),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["tracking"] });
+    },
+  });
+
+  const overlay = useQuery({ queryKey: ["overlay"], queryFn: getOverlayVisible });
+
+  const toggleOverlay = useMutation({
+    mutationFn: (visible: boolean) => setOverlayVisible(visible),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["overlay"] });
     },
   });
 
@@ -127,6 +137,14 @@ export function LiveTrackingScreen() {
             checked={state?.notifyUnlocks ?? true}
             disabled={!state || update.isPending}
             onChange={(next) => update.mutate(() => setNotifyUnlocks(next))}
+          />
+
+          <Toggle
+            label="Show overlay"
+            description="Compact always-on-top panel with your pinned achievements. Works over borderless-windowed games; exclusive fullscreen will hide it."
+            checked={overlay.data ?? false}
+            disabled={overlay.isPending || toggleOverlay.isPending}
+            onChange={(next) => toggleOverlay.mutate(next)}
           />
 
           <div className="flex items-center justify-between gap-3 border-t border-line py-2.5">

@@ -19,6 +19,12 @@ pub enum AppError {
     Credentials(String),
 
     #[error("{0}")]
+    Internal(String),
+
+    #[error("window error: {0}")]
+    Window(#[from] tauri::Error),
+
+    #[error("{0}")]
     Steam(#[from] crate::steam::SteamError),
 }
 
@@ -29,6 +35,8 @@ impl AppError {
             AppError::Io(_) => "io_error",
             AppError::LockPoisoned => "lock_poisoned",
             AppError::Credentials(_) => "credentials_error",
+            AppError::Internal(_) => "internal_error",
+            AppError::Window(_) => "window_error",
             AppError::Steam(error) => error.code(),
         }
     }

@@ -810,7 +810,9 @@ mod tests {
         assert!(open_session_record(&db, account).unwrap().is_none());
 
         let session_id = open_session(&db, account, 440, "steam_registry").expect("open session");
-        let open = open_session_record(&db, account).unwrap().expect("open session");
+        let open = open_session_record(&db, account)
+            .unwrap()
+            .expect("open session");
         assert_eq!(open.id, session_id);
         assert_eq!(open.appid, 440);
         assert_eq!(open.ended_at, None);
@@ -849,8 +851,16 @@ mod tests {
         assert!(pinned.iter().all(|item| !item.is_unlocked));
         assert!(pinned[0].sort_order < pinned[1].sort_order);
 
-        set_manual_counter(&db, account, 440, "ACH_ONE", Some(47.0), Some(100.0), Some("kills"))
-            .unwrap();
+        set_manual_counter(
+            &db,
+            account,
+            440,
+            "ACH_ONE",
+            Some(47.0),
+            Some(100.0),
+            Some("kills"),
+        )
+        .unwrap();
         set_target_note(&db, account, 440, "ACH_ONE", Some("farm on Dustbowl")).unwrap();
 
         let pinned = list_pinned(&db, account).unwrap();

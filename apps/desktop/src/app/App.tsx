@@ -12,6 +12,7 @@ import { LibraryScreen } from "../features/library/LibraryScreen";
 import { LiveTrackingScreen } from "../features/live-tracking/LiveTrackingScreen";
 import { NotFoundScreen } from "../features/not-found/NotFoundScreen";
 import { OnboardingScreen } from "../features/onboarding/OnboardingScreen";
+import { OverlayScreen } from "../features/overlay/OverlayScreen";
 import { ProfileScreen } from "../features/profile/ProfileScreen";
 import { SettingsScreen } from "../features/settings/SettingsScreen";
 import { StatisticsScreen } from "../features/statistics/StatisticsScreen";
@@ -82,6 +83,8 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <HashRouter>
         <Routes>
+          {/* The overlay window loads this route in its own webview. */}
+          <Route path="/overlay" element={<OverlayScreen />} />
           <Route path="/onboarding" element={<OnboardingRoute />} />
           <Route element={<AccountGate />}>
             <Route element={<AppShell />}>

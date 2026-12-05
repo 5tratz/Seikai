@@ -28,7 +28,7 @@ M9 landed ahead of the original order. Hosted login was replaced by a local key 
 | M5 | Tracking engine | 🟡 Core done | Registry detection, session lifecycle including crash recovery, quota-aware unlock polling, Tauri events, Windows notifications. Process-path fallback and explicit quota accounting remain |
 | M6 | First game integration | ⬜ Next | One game with accessible legitimate progress data, implemented end to end against the adapter contract in [GAME_INTEGRATIONS.md](GAME_INTEGRATIONS.md) |
 | M7 | Achievement hunting | 🟡 Core done | Pin/unpin, manual counters with units and targets, notes, cross-game hunting screen. Roadmaps and recommendations remain |
-| M8 | Desktop experience | 🟡 Partial | Unlock notifications and preferences shipped. Compact overlay, tray and autostart remain |
+| M8 | Desktop experience | 🟡 Nearly done | Unlock notifications, preferences and the compact overlay shipped. Tray icon and autostart remain |
 | M9 | Statistics & polish | 🟡 Partial | Statistics, history and wishlist shipped. Retention rollups, performance pass, accessibility audit and light theme remain |
 | M10 | Release preparation | ⬜ | Security review, CI, code signing, updater + `latest.json`, privacy policy, release checklist. Installer already builds |
 

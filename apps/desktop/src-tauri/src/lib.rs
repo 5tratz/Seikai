@@ -61,6 +61,7 @@ pub fn run() {
 
             app.manage(AppState::new(db));
             tracking::spawn(app.handle().clone());
+            commands::overlay::restore(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -91,6 +92,8 @@ pub fn run() {
             commands::insights::get_wishlist,
             commands::insights::add_to_wishlist,
             commands::insights::remove_from_wishlist,
+            commands::overlay::get_overlay_visible,
+            commands::overlay::set_overlay_visible,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start the Seikai desktop runtime");

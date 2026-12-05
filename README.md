@@ -3,11 +3,11 @@
 A Windows-first desktop companion for Steam achievements: explore your library, understand exactly
 what remains, plan completion, and track progress — **only** where a real data source supports it.
 
-> **Status: 0.3.0 — live tracking, hunting and statistics.** Seikai reads your Steam library,
-> achievements, unlock state and rarity, watches the game Steam is running, records sessions,
-> notifies you when an achievement unlocks, and tracks pinned goals with manual counters. Live
-> incremental progress for a specific game (M6) and the overlay (M8) are still ahead; see
-> [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md).
+> **Status: 0.4.0 — live tracking, hunting, statistics and overlay.** Seikai reads your Steam
+> library, achievements, unlock state and rarity, watches the game Steam is running, records
+> sessions, notifies you when an achievement unlocks, shows a compact overlay, and tracks pinned
+> goals with manual counters. Per-game incremental progress (M6), tray/autostart and signing (M10)
+> are still ahead; see [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ---
 

@@ -3,6 +3,24 @@
 All notable changes are recorded here. Versions follow [SemVer](https://semver.org/); the app is
 pre-1.0 until M10 completes.
 
+## [0.4.0] — compact overlay — 2026-12-05
+
+### Added
+
+- **Overlay window**: undecorated, transparent, always-on-top, click-through and hidden by default.
+  It shows the running game and up to three pinned achievements with manual progress.
+- **Overlay preference** persisted in `app_setting` and restored on the next launch, with a short
+  delay so the webview has painted before the window is shown.
+- **Overlay capability** (`capabilities/overlay.json`) scoping the second window to `core:default`.
+- Toggle on the Live Tracking screen with an explicit note that it works over borderless-windowed
+  games only.
+
+### Notes
+
+- The overlay is display-only by design: because it is click-through, it has no controls.
+- It cannot appear over exclusive-fullscreen titles; Windows does not allow an ordinary top-level
+  window there, and Seikai will not hook the render pipeline to fake it.
+
 ## [0.3.0] — live tracking, hunting, statistics — 2026-12-05
 
 ### Added

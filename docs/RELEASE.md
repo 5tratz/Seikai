@@ -75,10 +75,10 @@ Do not ask users to bypass SmartScreen in documentation; sign instead.
 
 ## Status
 
-0.3.0 is a working companion for **discovery, tracking and completion review**: connect with your own
+0.4.0 is a working companion for **discovery, tracking and completion review**: connect with your own
 Steam Web API key, browse your library, open achievement lists with rarity and unlock state, watch the
-running game with live session tracking and unlock notifications, pin goals with manual counters, and
-review statistics, history and a wishlist.
+running game with live session tracking, unlock notifications and a compact overlay, pin goals with
+manual counters, and review statistics, history and a wishlist.
 
-Still ahead: a per-game progress adapter (M6), the compact overlay (M8), and signing plus updates
-(M10). Worth sharing with friends now.
+Still ahead: a per-game progress adapter (M6), tray/autostart (M8), and signing plus updates (M10).
+Worth sharing with friends now.
