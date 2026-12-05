@@ -1,9 +1,13 @@
-# Keep text files LF everywhere; Windows tooling is happy with LF and diffs stay clean.
+# Normalise line endings for a Windows-first project kept in git.
 * text=auto eol=lf
 
 *.png binary
+*.jpg binary
 *.ico binary
 *.icns binary
-*.jpg binary
+*.exe binary
+*.dll binary
 *.db binary
-*.woff2 binary
+
+*.ps1 text eol=crlf
+*.bat text eol=crlf

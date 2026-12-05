@@ -142,6 +142,7 @@ running build reports against the newest published tag, so any `v0.0.2` or later
 
 ### Changed
 
+- **Midnight is the default theme again** at the owner's request; an existing choice is preserved.
 - **The header clock was removed** at the owner's request, and the sidebar now shows the version in
   small type under the tagline.
 

@@ -37,8 +37,8 @@ describe("applyAppearance", () => {
 });
 
 describe("appearance store", () => {
-  it("defaults to Aurora", () => {
-    expect(useAppearanceStore.getState().theme).toBe("aurora");
+  it("defaults to Midnight", () => {
+    expect(useAppearanceStore.getState().theme).toBe("midnight");
   });
 
   it("updates a single field without touching the rest", () => {
