@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+﻿import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { listen } from "@tauri-apps/api/event";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { EmptyState } from "../../components/EmptyState";
@@ -7,7 +8,7 @@ import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
 import { usePinToggle } from "../../hooks/usePinToggle";
 import { formatPercent } from "../../lib/format";
-import { describeError } from "../../services/system";
+import { describeError, isTauriRuntime } from "../../services/system";
 import { getAchievements, getGame } from "../../services/steam";
 import type { Achievement } from "../../types/steam";
 import { AchievementList } from "./AchievementList";
@@ -57,6 +58,23 @@ export function AchievementsScreen() {
   const list = achievements.data ?? [];
   const visible = useMemo(() => list.filter((item) => matches(item, filter)), [list, filter]);
   const unlocked = list.filter((item) => item.isUnlocked).length;
+  const queryClient = useQueryClient();
+
+  // Pick up the achievement list imported when the game started.
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+
+    let unlisten: (() => void) | undefined;
+    void listen<number>("tracking://achievements-refreshed", (event) => {
+      if (event.payload !== numericAppId) return;
+      void queryClient.invalidateQueries({ queryKey: ["achievements", numericAppId] });
+      void queryClient.invalidateQueries({ queryKey: ["game", numericAppId] });
+    }).then((stop) => {
+      unlisten = stop;
+    });
+
+    return () => unlisten?.();
+  }, [numericAppId, queryClient]);
   const pinToggle = usePinToggle(numericAppId);
 
   return (

@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  BarChart3,
   CalendarDays,
   Clock,
   ExternalLink,
@@ -11,8 +12,9 @@ import {
   Star,
   Trophy,
 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
+import { listen } from "@tauri-apps/api/event";
 
 import { CompletionBar } from "../../components/CompletionBar";
 import { EmptyState } from "../../components/EmptyState";
@@ -23,13 +25,20 @@ import { usePinToggle } from "../../hooks/usePinToggle";
 import {
   formatCount,
   formatDate,
+  formatDateTime,
   formatPercent,
-  formatPlaytime,
+  formatPlaytimeHours,
   formatRelative,
 } from "../../lib/format";
-import { describeError } from "../../services/system";
+import { describeError, isTauriRuntime } from "../../services/system";
 import { pushToast } from "../../stores/toasts";
-import { getAchievements, getGame, openStorePage, syncGame } from "../../services/steam";
+import {
+  getAchievements,
+  getGame,
+  openGameSite,
+  openStorePage,
+  syncGame,
+} from "../../services/steam";
 import {
   addToWishlist,
   getAdapterStatus,
@@ -102,6 +111,10 @@ export function GameDetailsScreen() {
     mutationFn: () => openStorePage(numericAppId),
   });
 
+  const openSite = useMutation({
+    mutationFn: (site: "steamhunters" | "steamdb") => openGameSite(numericAppId, site),
+  });
+
   const adapter = useQuery({
     queryKey: ["adapter", numericAppId],
     queryFn: () => getAdapterStatus(numericAppId),
@@ -122,6 +135,21 @@ export function GameDetailsScreen() {
     },
   });
 
+  // A background sync runs when the game starts; refresh the view when it lands.
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+
+    let unlisten: (() => void) | undefined;
+    void listen<number>("tracking://achievements-refreshed", (event) => {
+      if (event.payload !== numericAppId) return;
+      void queryClient.invalidateQueries({ queryKey: ["achievements", numericAppId] });
+      void queryClient.invalidateQueries({ queryKey: ["game", numericAppId] });
+    }).then((stop) => {
+      unlisten = stop;
+    });
+
+    return () => unlisten?.();
+  }, [numericAppId, queryClient]);
   const progressMap = useMemo(() => {
     const map = new Map<string, { current: number; target: number; unit: string | null }>();
     for (const entry of localProgress.data ?? []) {
@@ -194,7 +222,9 @@ export function GameDetailsScreen() {
               </h1>
 
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <MetaPill icon={Clock}>{formatPlaytime(detail.playtimeMinutes)}</MetaPill>
+                <MetaPill icon={Clock}>
+                  Playtime: {formatPlaytimeHours(detail.playtimeMinutes)}
+                </MetaPill>
                 <MetaPill icon={CalendarDays}>
                   {detail.lastPlayedAt ? `Played ${formatDate(detail.lastPlayedAt)}` : "Never played"}
                 </MetaPill>
@@ -211,6 +241,28 @@ export function GameDetailsScreen() {
               >
                 <ExternalLink className="size-3.5" aria-hidden="true" />
                 Store page
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openSite.mutate("steamhunters")}
+                disabled={openSite.isPending}
+                title="Steam Hunters"
+                aria-label="Open this game on Steam Hunters"
+                className="inline-flex size-9 items-center justify-center rounded-lg border border-line-strong bg-surface-0/60 text-ink backdrop-blur transition-colors hover:bg-surface-2 disabled:opacity-60"
+              >
+                <Trophy className="size-4" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openSite.mutate("steamdb")}
+                disabled={openSite.isPending}
+                title="SteamDB"
+                aria-label="Open this game on SteamDB"
+                className="inline-flex size-9 items-center justify-center rounded-lg border border-line-strong bg-surface-0/60 text-ink backdrop-blur transition-colors hover:bg-surface-2 disabled:opacity-60"
+              >
+                <BarChart3 className="size-4" aria-hidden="true" />
               </button>
 
               <button
@@ -244,6 +296,27 @@ export function GameDetailsScreen() {
           </div>
         </div>
       </section>
+
+      {detail.latestUnlock ? (
+        <section className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-3">
+          <SafeImage
+            src={detail.latestUnlock.iconUrl}
+            className="size-12 shrink-0 rounded-lg border-2 border-accent/40 object-cover"
+            fallbackClassName="rounded-lg"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-[9px] tracking-[0.16em] text-ink-faint uppercase">
+              Latest achievement
+            </p>
+            <p className="truncate text-sm font-medium text-ink">
+              {detail.latestUnlock.displayName}
+            </p>
+            <p className="text-[10px] text-ink-faint">
+              Unlocked {formatDateTime(detail.latestUnlock.unlockedAt)}
+            </p>
+          </div>
+        </section>
+      ) : null}
 
       <section className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/70 p-4">

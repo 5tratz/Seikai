@@ -1,7 +1,7 @@
-import { Pin, PinOff } from "lucide-react";
+﻿import { Pin, PinOff } from "lucide-react";
 
 import { cn } from "../../lib/cn";
-import { formatDate, RARITY_LABEL } from "../../lib/format";
+import { formatDateTime, RARITY_LABEL } from "../../lib/format";
 import type { Achievement } from "../../types/steam";
 import { CompletionBar } from "../../components/CompletionBar";
 import { ProvenanceBadge } from "../../components/ProvenanceBadge";
@@ -36,15 +36,18 @@ export function AchievementRow({
     ? (achievement.iconGrayUrl ?? achievement.iconUrl)
     : (achievement.iconUrl ?? achievement.iconGrayUrl);
 
+  const rarityClass = `rarity-${achievement.rarity ?? "common"}`;
+
   return (
     <li className="flex gap-3 py-3">
       <SafeImage
         src={icon}
         className={cn(
-          "size-10 shrink-0 rounded-md border border-line object-cover",
+          "size-10 shrink-0 rounded-md border-2 object-cover transition-colors",
+          rarityClass,
           locked && "grayscale",
         )}
-        fallbackClassName="rounded-md"
+        fallbackClassName={cn("rounded-md", rarityClass)}
       />
 
       <div className="min-w-0 flex-1">
@@ -58,7 +61,6 @@ export function AchievementRow({
             {achievement.displayName || achievement.apiName}
           </p>
           {achievement.isHidden ? <Badge tone="neutral">Hidden</Badge> : null}
-          {achievement.isUnlocked ? <ProvenanceBadge source="steam" /> : null}
         </div>
         <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-ink-dim">
           {hideDescription
@@ -87,17 +89,22 @@ export function AchievementRow({
       </div>
 
       <div className="flex shrink-0 items-start gap-2">
-        <div className="text-right">
-          <p className="tabular text-[11px] text-ink-dim">
+        <div className="w-[164px] text-right">
+          <p className="tabular text-[12px] font-medium text-ink">
             {achievement.globalPercent === null
               ? "-"
               : `${achievement.globalPercent.toFixed(1)}%`}
           </p>
-          <p className="text-[10px] text-ink-faint">
+          <p className="text-[9.5px] leading-snug text-ink-faint">
+            of players have this achievement
+          </p>
+          <p className="mt-1 text-[10px] text-ink-faint">
             {achievement.rarity ? RARITY_LABEL[achievement.rarity] : "global"}
           </p>
-          <p className="mt-0.5 text-[10px] text-ink-faint">
-            {achievement.isUnlocked ? formatDate(achievement.unlockedAt) : "Locked"}
+          <p className="mt-0.5 text-[10px] leading-snug text-ink-faint">
+            {achievement.isUnlocked
+              ? `Unlocked ${formatDateTime(achievement.unlockedAt)}`
+              : "Locked"}
           </p>
         </div>
 
@@ -149,7 +156,7 @@ export function AchievementList({
     <div>
       {locked.length > 0 ? (
         <Group
-          label="Locked"
+          label="Locked Achievements"
           count={locked.length}
           tone="muted"
           achievements={locked}
@@ -162,7 +169,7 @@ export function AchievementList({
 
       {unlocked.length > 0 ? (
         <Group
-          label="Unlocked"
+          label="Earned Achievements"
           count={unlocked.length}
           tone="verified"
           achievements={unlocked}

@@ -107,6 +107,31 @@ pub fn get_dashboard(state: State<'_, AppState>) -> Result<Option<Dashboard>, Ap
     repo::dashboard(&state.db, account.id).map(Some)
 }
 
+/// Opens a third-party achievement site for one game.
+///
+/// The address is built here from a validated app id, so the webview cannot ask
+/// for an arbitrary URL.
+#[tauri::command]
+pub fn open_game_site(app: AppHandle, appid: i64, site: String) -> Result<(), AppError> {
+    if !(1..=4_000_000_000).contains(&appid) {
+        return Err(AppError::Internal("that app id is not valid".to_string()));
+    }
+
+    let url = match site.as_str() {
+        "steamhunters" => format!("https://steamhunters.com/apps/{appid}/achievements"),
+        "steamdb" => format!("https://steamdb.info/app/{appid}/stats/"),
+        other => {
+            return Err(AppError::Internal(format!(
+                "unknown site \"{other}\", expected steamhunters or steamdb"
+            )));
+        }
+    };
+
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|error| AppError::Internal(format!("could not open the browser: {error}")))
+}
+
 /// Opens the linked account's Steam profile in the default browser.
 ///
 /// The URL comes from the account record, not from the webview, and is checked to

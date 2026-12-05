@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+﻿import { invoke } from "@tauri-apps/api/core";
 
 import type {
   Account,
@@ -66,4 +66,9 @@ export function openStorePage(appid: number): Promise<void> {
 /** Opens the linked account's Steam profile in the default browser. */
 export function openProfilePage(): Promise<void> {
   return invoke<void>("open_profile_page");
+}
+
+/** Opens a third-party achievement site for a game. */
+export function openGameSite(appid: number, site: "steamhunters" | "steamdb"): Promise<void> {
+  return invoke<void>("open_game_site", { appid, site });
 }

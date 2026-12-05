@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+﻿import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { Achievement } from "../../types/steam";
@@ -36,8 +36,8 @@ describe("AchievementList", () => {
     render(<AchievementList achievements={items} />);
 
     // Rows also say "Locked" in their date slot, so query the group headings.
-    const lockedHeading = screen.getByRole("heading", { level: 3, name: /Locked/ });
-    const unlockedHeading = screen.getByRole("heading", { level: 3, name: /Unlocked/ });
+    const lockedHeading = screen.getByRole("heading", { level: 3, name: /Locked Achievements/ });
+    const unlockedHeading = screen.getByRole("heading", { level: 3, name: /Earned Achievements/ });
 
     expect(lockedHeading.textContent).toContain("2");
     expect(unlockedHeading.textContent).toContain("1");
@@ -47,8 +47,8 @@ describe("AchievementList", () => {
     const items = [achievement({ apiName: "A", displayName: "Only locked" })];
     render(<AchievementList achievements={items} />);
 
-    expect(screen.getByRole("heading", { level: 3, name: /Locked/ })).toBeTruthy();
-    expect(screen.queryByRole("heading", { level: 3, name: /Unlocked/ })).toBeNull();
+    expect(screen.getByRole("heading", { level: 3, name: /Locked Achievements/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 3, name: /Earned Achievements/ })).toBeNull();
   });
 
   it("renders nothing when the filter matches nothing", () => {

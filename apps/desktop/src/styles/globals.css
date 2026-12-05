@@ -148,6 +148,46 @@
   animation: seikai-toast-in 180ms ease-out;
 }
 
+/* Rarity borders for achievement icons, with a slow glow on the rare tiers. */
+.rarity-common {
+  --rarity-glow: 255 255 255;
+  border-color: rgb(255 255 255 / 0.16);
+}
+
+.rarity-uncommon {
+  --rarity-glow: 52 211 153;
+  border-color: rgb(52 211 153 / 0.85);
+  box-shadow: 0 0 8px rgb(52 211 153 / 0.22);
+}
+
+.rarity-rare {
+  --rarity-glow: 96 165 250;
+  border-color: rgb(96 165 250 / 0.9);
+  box-shadow: 0 0 9px rgb(96 165 250 / 0.26);
+}
+
+.rarity-very_rare {
+  --rarity-glow: 192 132 252;
+  border-color: rgb(192 132 252 / 0.95);
+  animation: rarity-breathe 4.2s ease-in-out infinite;
+}
+
+.rarity-ultra_rare {
+  --rarity-glow: 245 197 66;
+  border-color: rgb(245 197 66 / 1);
+  animation: rarity-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes rarity-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 5px rgb(var(--rarity-glow) / 0.2);
+  }
+  50% {
+    box-shadow: 0 0 16px rgb(var(--rarity-glow) / 0.6);
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Appearance: themes, accent colours, density and surface toggles.
    The settings screen writes data attributes on <html>; these rules react.

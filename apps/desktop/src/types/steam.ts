@@ -33,6 +33,12 @@ export interface LibraryGame {
 export interface GameSummary extends LibraryGame {
   schemaSyncedAt: number | null;
   achievementsSyncedAt: number | null;
+  latestUnlock: {
+    apiName: string;
+    displayName: string;
+    iconUrl: string | null;
+    unlockedAt: number;
+  } | null;
 }
 
 export interface Achievement {

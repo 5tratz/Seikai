@@ -1,4 +1,4 @@
-//! Live game detection and session tracking.
+﻿//! Live game detection and session tracking.
 //!
 //! Detection reads the app id Steam publishes for the running game, then keeps a
 //! `game_session` row open for as long as it runs. While a session is open the
@@ -124,6 +124,37 @@ pub fn spawn(app: AppHandle) {
     });
 }
 
+/// Makes sure the running game has an achievement list and icons.
+///
+/// Runs in the background when a session starts, so a game opened for the first
+/// time is imported without the user pressing anything, and a list older than a
+/// week is refreshed in case the game added or retired achievements.
+fn ensure_achievements(app: &AppHandle, appid: i64) {
+    let handle = app.clone();
+
+    tauri::async_runtime::spawn(async move {
+        let state = handle.state::<AppState>();
+
+        if !repo::achievements_need_sync(&state.db, appid).unwrap_or(false) {
+            return;
+        }
+
+        match crate::sync::sync_game(&state.db, appid).await {
+            Ok(result) => {
+                tracing::info!(
+                    appid,
+                    total = result.schema_achievements,
+                    "achievement list refreshed on launch"
+                );
+                let _ = handle.emit("tracking://achievements-refreshed", appid);
+            }
+            Err(error) => {
+                tracing::warn!(%error, appid, "background achievement refresh failed");
+            }
+        }
+    });
+}
+
 async fn run(app: AppHandle) {
     let mut active: Option<CurrentGame> = None;
     let mut last_poll_at: i64 = 0;
@@ -186,6 +217,7 @@ async fn run(app: AppHandle) {
                             };
                             last_poll_at = 0;
                             let _ = app.emit("tracking://session-started", &current);
+                            ensure_achievements(&app, appid);
                             Some(current)
                         }
                         Err(error) => {
@@ -217,6 +249,7 @@ async fn run(app: AppHandle) {
                             };
                             last_poll_at = 0;
                             let _ = app.emit("tracking://session-started", &current);
+                            ensure_achievements(&app, appid);
                             Some(current)
                         }
                         Err(error) => {

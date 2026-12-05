@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 
 import {
   formatCount,
   formatDate,
+  formatDateTime,
   formatPercent,
   formatPlaytime,
+  formatPlaytimeHours,
   formatRelative,
   localDay,
   parseLocalDay,
@@ -82,5 +84,24 @@ describe("formatCount", () => {
   it("groups thousands", () => {
     expect(formatCount(999)).toBe("999");
     expect(formatCount(1_358)).toBe("1,358");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("prints a Steam-style timestamp and rejects zero", () => {
+    const stamp = Date.UTC(2026, 10, 27, 12, 33) / 1000;
+
+    expect(formatDateTime(stamp)).toContain("Nov 27, 2026");
+    expect(formatDateTime(stamp)).toMatch(/\d{1,2}:\d{2}/);
+    expect(formatDateTime(null)).toBe("-");
+    expect(formatDateTime(0)).toBe("-");
+  });
+});
+
+describe("formatPlaytimeHours", () => {
+  it("shows exact hours with one decimal", () => {
+    expect(formatPlaytimeHours(6_336)).toBe("105.6 hours");
+    expect(formatPlaytimeHours(0)).toBe("0.0 hours");
+    expect(formatPlaytimeHours(139_620)).toBe("2,327.0 hours");
   });
 });

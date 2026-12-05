@@ -120,6 +120,7 @@ pub fn run() {
             commands::steam::get_dashboard,
             commands::steam::open_store_page,
             commands::steam::open_profile_page,
+            commands::steam::open_game_site,
             commands::tracking::get_tracking_state,
             commands::tracking::set_tracking_enabled,
             commands::tracking::set_poll_seconds,

@@ -23,12 +23,25 @@ pub fn now_unix() -> i64 {
         .unwrap_or(0)
 }
 
-pub(crate) fn icon_url(appid: i64, hash: Option<&str>) -> Option<String> {
-    hash.map(|hash| {
-        format!(
-            "https://media.steampowered.com/steamcommunity/public/images/apps/{appid}/{hash}.jpg"
-        )
-    })
+/// Builds an achievement icon URL.
+///
+/// Steam's schema is inconsistent: most games return a bare hash, but some (Arma 3
+/// among them) return a complete `https://` URL. Treating a full URL as a hash
+/// produced `.../apps/107410/https://...jpg`, which 404s and left the icon blank.
+pub(crate) fn icon_url(appid: i64, value: Option<&str>) -> Option<String> {
+    let value = value?.trim();
+
+    if value.is_empty() {
+        return None;
+    }
+
+    if value.starts_with("https://") || value.starts_with("http://") {
+        return Some(value.to_string());
+    }
+
+    Some(format!(
+        "https://media.steampowered.com/steamcommunity/public/images/apps/{appid}/{value}.jpg"
+    ))
 }
 
 pub(crate) fn header_url(appid: i64) -> String {
@@ -350,6 +363,38 @@ pub fn library(
 
 // --- game and achievements --------------------------------------------------
 
+/// Whether the achievement list for a game is missing or old enough to refresh.
+///
+/// Used when a game starts: a title never opened before gets imported, and a
+/// schema older than a week is refreshed so newly added achievements appear.
+pub fn achievements_need_sync(db: &Database, appid: i64) -> Result<bool, AppError> {
+    const WEEK: i64 = 7 * 24 * 60 * 60;
+
+    db.read(|conn| {
+        let row: Option<(i64, Option<i64>)> = conn
+            .query_row(
+                "SELECT COALESCE(achievement_total, 0), schema_fetched_at
+                 FROM game WHERE appid = ?1",
+                params![appid],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+
+        let (total, fetched_at) = row.unwrap_or((0, None));
+
+        Ok(total == 0 || fetched_at.map(|at| now_unix() - at > WEEK).unwrap_or(true))
+    })
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LatestUnlock {
+    pub api_name: String,
+    pub display_name: String,
+    pub icon_url: Option<String>,
+    pub unlocked_at: i64,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameSummary {
@@ -357,6 +402,7 @@ pub struct GameSummary {
     pub game: LibraryGame,
     pub schema_synced_at: Option<i64>,
     pub achievements_synced_at: Option<i64>,
+    pub latest_unlock: Option<LatestUnlock>,
 }
 
 pub fn game_summary(
@@ -365,8 +411,9 @@ pub fn game_summary(
     appid: i64,
 ) -> Result<Option<GameSummary>, AppError> {
     db.read(|conn| {
-        conn.query_row(
-            "SELECT g.appid, g.name, g.icon_hash, o.playtime_forever_min, o.last_played_at,
+        let summary = conn
+            .query_row(
+                "SELECT g.appid, g.name, g.icon_hash, o.playtime_forever_min, o.last_played_at,
                     o.has_community_visible_stats, g.achievement_total,
                     (SELECT COUNT(*) FROM player_achievement pa
                      WHERE pa.account_id = o.account_id AND pa.appid = o.appid AND pa.is_unlocked = 1) AS unlocked,
@@ -376,16 +423,48 @@ pub fn game_summary(
              FROM owned_game o
              JOIN game g ON g.appid = o.appid
              WHERE o.account_id = ?1 AND g.appid = ?2",
-            params![account_id, appid],
-            |row| {
-                Ok(GameSummary {
-                    game: library_from_row(row)?,
-                    schema_synced_at: row.get("schema_synced_at")?,
-                    achievements_synced_at: row.get("achievements_synced_at")?,
-                })
-            },
-        )
-        .optional()
+                params![account_id, appid],
+                |row| {
+                    Ok(GameSummary {
+                        game: library_from_row(row)?,
+                        schema_synced_at: row.get("schema_synced_at")?,
+                        achievements_synced_at: row.get("achievements_synced_at")?,
+                        latest_unlock: None,
+                    })
+                },
+            )
+            .optional()?;
+
+        let Some(mut summary) = summary else {
+            return Ok(None);
+        };
+
+        summary.latest_unlock = conn
+            .query_row(
+                "SELECT pa.api_name, pa.unlocked_at,
+                        COALESCE(ad.display_name, pa.api_name) AS display_name,
+                        ad.icon_url
+                 FROM player_achievement pa
+                 LEFT JOIN achievement_definition ad
+                        ON ad.appid = pa.appid AND ad.api_name = pa.api_name
+                 WHERE pa.account_id = ?1 AND pa.appid = ?2 AND pa.is_unlocked = 1
+                   AND pa.unlocked_at IS NOT NULL
+                 ORDER BY pa.unlocked_at DESC
+                 LIMIT 1",
+                params![account_id, appid],
+                |row| {
+                    let icon: Option<String> = row.get("icon_url")?;
+                    Ok(LatestUnlock {
+                        api_name: row.get("api_name")?,
+                        display_name: row.get("display_name")?,
+                        icon_url: icon_url(appid, icon.as_deref()),
+                        unlocked_at: row.get("unlocked_at")?,
+                    })
+                },
+            )
+            .optional()?;
+
+        Ok(Some(summary))
     })
 }
 
@@ -767,4 +846,30 @@ pub fn dashboard(db: &Database, account_id: i64) -> Result<Dashboard, AppError> 
         recent_games,
         recent_unlocks,
     })
+}
+
+#[cfg(test)]
+mod icon_url_tests {
+    use super::icon_url;
+
+    #[test]
+    fn passes_through_absolute_steam_icon_urls() {
+        let url =
+            "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/107410/abc.jpg";
+        assert_eq!(icon_url(107410, Some(url)).as_deref(), Some(url));
+    }
+
+    #[test]
+    fn builds_a_cdn_url_from_a_bare_hash() {
+        assert_eq!(
+            icon_url(440, Some("abc123")).as_deref(),
+            Some("https://media.steampowered.com/steamcommunity/public/images/apps/440/abc123.jpg")
+        );
+    }
+
+    #[test]
+    fn ignores_blank_values() {
+        assert_eq!(icon_url(440, None), None);
+        assert_eq!(icon_url(440, Some("   ")), None);
+    }
 }

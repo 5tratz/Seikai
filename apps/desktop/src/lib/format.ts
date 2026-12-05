@@ -1,4 +1,4 @@
-/** Presentation helpers. Pure functions so they can be unit tested. */
+﻿/** Presentation helpers. Pure functions so they can be unit tested. */
 
 export function formatPlaytime(minutes: number): string {
   if (minutes <= 0) {
@@ -111,3 +111,28 @@ export const RARITY_LABEL: Record<string, string> = {
   very_rare: "Very rare",
   ultra_rare: "Ultra rare",
 };
+
+/** "Nov 27, 2026, 3:33 AM" - the shape Steam uses for unlock timestamps. */
+export function formatDateTime(unixSeconds: number | null): string {
+  if (!unixSeconds) {
+    return "-";
+  }
+
+  return new Date(unixSeconds * 1000).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+/** "105.6 hours" - the game page shows exact playtime, not a rounded label. */
+export function formatPlaytimeHours(minutes: number): string {
+  const hours = Math.max(0, minutes) / 60;
+  const text = new Intl.NumberFormat("en-GB", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(hours);
+
+  return `${text} hours`;
+}

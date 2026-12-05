@@ -140,6 +140,30 @@ running build reports against the newest published tag, so any `v0.0.2` or later
   old registration is removed.
 - **Settings reflects hotkey changes made while it is open**, via the overlay event.
 
+### Fixed
+
+- **Achievement icons no longer blank for many games.** Steam's schema returns a bare hash for most
+  titles but a complete `https://` URL for some (Arma 3 among them). The URL builder wrapped the
+  absolute URL as if it were a hash, producing a 404 and an empty tile. Absolute URLs now pass through.
+- **Achievements import automatically when a game starts.** The tracker now checks the cached list on
+  session start: missing lists are imported, and lists older than a week are refreshed, so newly added
+  or retired achievements appear without pressing anything. The game page refreshes itself when that
+  background sync finishes.
+- **Rarity is readable at a glance.** Achievement icons carry a rarity-coloured border - gold for ultra
+  rare, violet for very rare, blue for rare, green for uncommon - with a slow glow on the top tiers.
+- **Rarity now reads as a sentence**: `0.8%` with "of players have this achievement" underneath.
+- **Unlock time includes the time of day**, in Steam's shape: "Unlocked Nov 27, 2026, 3:33 AM".
+- **The "Steam verified" badge is gone from earned achievements**; the unlock timestamp says it.
+- **Group headings read "Locked Achievements" and "Earned Achievements".**
+- **Playtime is exact on the game page**: "Playtime: 105.6 hours" instead of "106 h".
+- **The game page shows the latest achievement** - icon, name and unlock time - in its own card.
+- **Steam Hunters and SteamDB buttons** sit beside Store page and Backlog, opening
+  `steamhunters.com/apps/<id>/achievements` and `steamdb.info/app/<id>/stats/`. Both addresses are
+  built in Rust from a validated app id.
+- **The installed shortcut explains itself.** An NSIS hook recreates the shortcut with the comment
+  "Achievement Companion by 5tratz", so Explorer's tooltip reads Seikai, then that line, then the
+  target.
+
 ### Changed
 
 - **Midnight is the default theme again** at the owner's request; an existing choice is preserved.
