@@ -5,8 +5,7 @@ what remains, plan completion, and track progress - **only** where a real data s
 
 > **Status: 0.0.1 - first public build.** Seikai reads your Steam library, achievements, unlock
 > state and rarity, watches the game Steam is running, records sessions, notifies you on unlocks,
-> shows a compact overlay with a global hotkey, reads **Stardew Valley's own save file** for real
-> incremental progress, and checks GitHub for a newer release on launch. See
+> shows a compact overlay with a global hotkey, and checks GitHub for a newer release on launch. See
 > [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ---
