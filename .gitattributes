@@ -1,0 +1,9 @@
+# Keep text files LF everywhere; Windows tooling is happy with LF and diffs stay clean.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.icns binary
+*.jpg binary
+*.db binary
+*.woff2 binary

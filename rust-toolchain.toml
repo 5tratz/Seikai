@@ -1,0 +1,6 @@
+[toolchain]
+# MSRV is 1.94 (tauri 2.13 core needs 1.92; the SQL work targets 1.94+).
+# "stable" keeps local development on the newest stable toolchain already installed.
+channel = "stable"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

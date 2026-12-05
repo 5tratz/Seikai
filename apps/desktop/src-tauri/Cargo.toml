@@ -1,0 +1,32 @@
+[package]
+name = "seikai"
+version = "0.1.0"
+description = "Seikai — a Steam achievement companion for discovery, planning and live progress tracking"
+authors = ["Ryan M"]
+edition = "2024"
+rust-version = "1.94"
+default-run = "seikai"
+
+[lib]
+# The desktop binary is thin; all logic lives in the library so it can be unit tested.
+name = "seikai_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.43", features = ["bundled"] }
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
