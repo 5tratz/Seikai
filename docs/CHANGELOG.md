@@ -12,6 +12,15 @@ running build reports against the newest published tag, so any `v0.0.2` or later
 
 ### Added
 
+- **Localization layer.** Typed dictionaries (`src/i18n/locales/en.ts`), a `useT()` hook and a
+  persisted language preference with a selector in Settings. English is the only language for now;
+  adding another is one file plus a registry entry, and a missing key is a compile error rather than
+  a runtime blank. Shell strings (navigation, header, update banner, language section) are already
+  translated through it; screen copy migrates the same way.
+- **Local clock in the header**, updating every 15 seconds and formatted with the system locale, with
+  the full date on hover.
+- **Modern status capsule** in the header: soft gradient fill, a glowing state dot, and it becomes a
+  button that opens Settings. While a game is tracked it shows the game name with a pulsing dot.
 - **A real select control.** Native `<select>` popups are drawn by Windows and cannot be themed, so
   the library's sort menu and the tracking interval menu now use a styled listbox with keyboard
   support (arrows, Enter, Escape), a check mark on the current option and a soft shadow.

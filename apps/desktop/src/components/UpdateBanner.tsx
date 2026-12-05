@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 
+import { useT } from "../i18n/useT";
 import { checkForUpdates, dismissUpdate, openReleasePage } from "../services/update";
 
 export const UPDATE_KEY = ["update-check"] as const;
@@ -12,6 +13,7 @@ export const UPDATE_KEY = ["update-check"] as const;
  */
 export function UpdateBanner() {
   const queryClient = useQueryClient();
+  const t = useT();
   const [hiddenForSession, setHiddenForSession] = useState(false);
 
   const check = useQuery({
@@ -52,8 +54,10 @@ export function UpdateBanner() {
 
       <div className="min-w-0 flex-1">
         <p className="text-[13px] text-ink">
-          <span className="font-medium">Seikai {version} is available</span>
-          <span className="ml-2 text-[11px] text-ink-dim">you are on {data.currentVersion}</span>
+          <span className="font-medium">{t("update.available", { version })}</span>
+          <span className="ml-2 text-[11px] text-ink-dim">
+            {t("update.current", { version: data.currentVersion })}
+          </span>
         </p>
         {data.notes ? (
           <p className="mt-0.5 line-clamp-1 text-[11px] text-ink-dim">{data.notes}</p>
@@ -69,14 +73,14 @@ export function UpdateBanner() {
         className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-accent-bright disabled:opacity-50"
       >
         <Download className="size-3.5" aria-hidden="true" />
-        Get {version}
+        {t("update.get", { version })}
       </button>
 
       <button
         type="button"
         onClick={() => dismiss.mutate(version)}
         disabled={dismiss.isPending}
-        aria-label="Dismiss this update reminder"
+        aria-label={t("update.dismiss")}
         className="shrink-0 rounded-lg p-1.5 text-ink-dim transition-colors hover:bg-surface-2 hover:text-ink"
       >
         <X className="size-3.5" aria-hidden="true" />

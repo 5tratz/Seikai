@@ -4,19 +4,23 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { useClock } from "../hooks/useClock";
+import { useT } from "../i18n/useT";
 import { cn } from "../lib/cn";
 import { getTrackingState } from "../services/app";
 import { isTauriRuntime } from "../services/system";
-import { findNavItem, sectionLabel } from "./navigation";
+import { findNavItem, sectionKey } from "./navigation";
 
 /**
  * The application header is also the window title bar: the window has no native
  * decorations, so dragging, maximise and close live here. Branding stays in the
- * sidebar - this bar carries location, search and window state only.
+ * sidebar; this bar carries location, search, the local clock and window state.
  */
 export function TopBar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const t = useT();
+  const clock = useClock();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [maximized, setMaximized] = useState(false);
@@ -80,6 +84,7 @@ export function TopBar() {
   }
 
   const currentGame = tracking.data?.current ?? null;
+  const time = clock.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 
   return (
     <header className="relative z-10 flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-0/75 pr-2 pl-4 backdrop-blur-xl">
@@ -100,12 +105,12 @@ export function TopBar() {
           </span>
         ) : null}
         <span className="text-[13px] font-medium tracking-tight text-ink">
-          {sectionLabel(pathname)}
+          {t(sectionKey(pathname))}
         </span>
       </div>
 
       {/* Search */}
-      <div className="relative hidden w-[min(340px,32vw)] shrink-0 sm:block">
+      <div className="relative hidden w-[min(340px,30vw)] shrink-0 sm:block">
         <Search
           className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-ink-faint"
           aria-hidden="true"
@@ -115,47 +120,80 @@ export function TopBar() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Search your library"
-          aria-label="Search your library"
+          placeholder={t("header.search")}
+          aria-label={t("header.search")}
           className="h-8 w-full rounded-full border border-line bg-surface-1/70 pr-16 pl-9 text-[12px] text-ink transition-colors placeholder:text-ink-faint/70 hover:border-line-strong focus:border-accent/40 focus:bg-surface-1 focus:ring-2 focus:ring-accent/10 focus:outline-none"
         />
         <kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-line/80 bg-surface-0/60 px-1.5 py-0.5 text-[9px] tracking-wide text-ink-faint">
-          Ctrl K
+          {t("header.searchHint")}
         </kbd>
       </div>
 
       {/* Drag filler */}
       <div
         data-tauri-drag-region
-        className="h-full min-w-8 flex-1"
+        className="h-full min-w-6 flex-1"
         onDoubleClick={() => withWindow((window) => window.toggleMaximize())}
       />
 
-      {/* Status and window controls */}
+      {/* Clock, status and window controls */}
       <div className="flex shrink-0 items-center gap-2">
-        {currentGame ? (
-          <span className="flex max-w-[220px] items-center gap-2 rounded-full border border-accent/25 bg-accent-soft px-2.5 py-1">
-            <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-accent-bright" />
-            <span className="truncate text-[10px] leading-none text-ink">
-              Tracking {currentGame.name}
-            </span>
+        <span
+          className="tabular hidden pr-1 text-[11px] font-medium text-ink-faint sm:block"
+          title={clock.toLocaleDateString()}
+        >
+          {time}
+        </span>
+
+        <button
+          type="button"
+          onClick={() => navigate("/settings")}
+          title={t("header.openSettings")}
+          className={cn(
+            "group flex items-center gap-2 rounded-full border px-2.5 py-1 transition-colors",
+            "border-white/[0.06] bg-gradient-to-b from-white/[0.07] to-white/[0.02]",
+            "shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+            "hover:border-white/15 hover:from-white/[0.1] hover:to-white/[0.03]",
+          )}
+        >
+          <span className="relative flex size-2 items-center justify-center">
+            {currentGame ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="absolute size-2.5 animate-ping rounded-full bg-accent-bright/40"
+                />
+                <span className="size-1.5 rounded-full bg-accent-bright shadow-[0_0_6px_rgba(167,139,250,0.8)]" />
+              </>
+            ) : (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="absolute size-2.5 rounded-full bg-verified/25 blur-[2px]"
+                />
+                <span className="size-1.5 rounded-full bg-verified shadow-[0_0_6px_rgba(52,211,153,0.7)]" />
+              </>
+            )}
           </span>
-        ) : (
-          <span className="flex items-center gap-2 rounded-full border border-line bg-surface-1/60 px-2.5 py-1">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-verified" />
-            <span className="text-[10px] leading-none text-ink-dim">Local database</span>
+          <span className="max-w-[190px] truncate text-[10px] font-medium tracking-wide text-ink-dim">
+            {currentGame
+              ? t("header.tracking", { game: currentGame.name })
+              : t("header.localDatabase")}
           </span>
-        )}
+        </button>
 
         {isTauriRuntime() ? (
           <>
             <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-line" />
             <div className="flex items-center">
-              <WindowButton label="Minimise" onClick={() => withWindow((window) => window.minimize())}>
+              <WindowButton
+                label={t("header.minimise")}
+                onClick={() => withWindow((window) => window.minimize())}
+              >
                 <Minus className="size-3.5" aria-hidden="true" />
               </WindowButton>
               <WindowButton
-                label={maximized ? "Restore" : "Maximise"}
+                label={maximized ? t("header.restore") : t("header.maximise")}
                 onClick={() => withWindow((window) => window.toggleMaximize())}
               >
                 {maximized ? (
@@ -165,7 +203,7 @@ export function TopBar() {
                 )}
               </WindowButton>
               <WindowButton
-                label="Close"
+                label={t("header.close")}
                 danger
                 onClick={() => withWindow((window) => window.close())}
               >

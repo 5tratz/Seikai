@@ -12,50 +12,52 @@ import {
 
 import type { ComponentType, SVGProps } from "react";
 
+import type { TranslationKey } from "../i18n";
+
 export type NavIcon = ComponentType<SVGProps<SVGSVGElement>>;
 
 export interface NavItem {
   to: string;
-  label: string;
+  labelKey: TranslationKey;
+  /** Used in the header when this section is active. */
+  sectionKey: TranslationKey;
   icon: NavIcon;
-  /** Shown in the top bar when the section is active. */
-  section: string;
 }
 
 export interface NavGroup {
-  label: string;
+  labelKey: TranslationKey;
   items: NavItem[];
 }
 
 /** Mirrors the navigation proposed in the project brief. */
 export const NAV_GROUPS: NavGroup[] = [
   {
-    label: "Discover",
+    labelKey: "nav.group.discover",
     items: [
-      { to: "/", label: "Dashboard", icon: LayoutDashboard, section: "Dashboard" },
-      { to: "/library", label: "Game Library", icon: Library, section: "Game Library" },
+      { to: "/", labelKey: "nav.dashboard", sectionKey: "nav.dashboard", icon: LayoutDashboard },
+      { to: "/library", labelKey: "nav.library", sectionKey: "nav.library", icon: Library },
     ],
   },
   {
-    label: "Track",
+    labelKey: "nav.group.track",
     items: [
-      { to: "/hunting", label: "Achievement Hunting", icon: Target, section: "Achievement Hunting" },
-      { to: "/tracking", label: "Live Tracking", icon: Activity, section: "Live Tracking" },
+      { to: "/hunting", labelKey: "nav.hunting", sectionKey: "nav.hunting", icon: Target },
+      { to: "/tracking", labelKey: "nav.tracking", sectionKey: "nav.tracking", icon: Activity },
     ],
   },
   {
-    label: "Complete",
+    labelKey: "nav.group.complete",
     items: [
-      { to: "/statistics", label: "Statistics", icon: ChartColumn, section: "Statistics" },
-      { to: "/wishlist", label: "Wishlist", icon: Star, section: "Wishlist" },
-      { to: "/history", label: "History", icon: History, section: "History" },
+      { to: "/statistics", labelKey: "nav.statistics", sectionKey: "nav.statistics", icon: ChartColumn },
+      { to: "/wishlist", labelKey: "nav.wishlist", sectionKey: "nav.wishlist", icon: Star },
+      { to: "/history", labelKey: "nav.history", sectionKey: "nav.history", icon: History },
     ],
   },
   {
-    label: "System",
+    labelKey: "nav.group.system",
     items: [
-      { to: "/profile", label: "Steam Profile", icon: UserRound, section: "Steam Profile" },
-      { to: "/settings", label: "Settings", icon: Settings, section: "Settings" },
+      { to: "/profile", labelKey: "nav.profile", sectionKey: "nav.profile", icon: UserRound },
+      { to: "/settings", labelKey: "nav.settings", sectionKey: "nav.settings", icon: Settings },
     ],
   },
 ];
@@ -68,14 +70,16 @@ export function findNavItem(pathname: string): NavItem | undefined {
   );
 }
 
-/** Human label for the current location, including detail routes not in the rail. */
-export function sectionLabel(pathname: string): string {
+/** Translation key for the current location, including detail routes. */
+export function sectionKey(pathname: string): TranslationKey {
   const item = findNavItem(pathname);
   if (item) {
-    return item.section;
+    return item.sectionKey;
   }
   if (pathname.startsWith("/games/")) {
-    return pathname.endsWith("/achievements") ? "Achievement Explorer" : "Game Details";
+    return pathname.endsWith("/achievements")
+      ? "section.achievementExplorer"
+      : "section.gameDetails";
   }
-  return "Not found";
+  return "section.notFound";
 }

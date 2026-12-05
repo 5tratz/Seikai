@@ -82,7 +82,23 @@ The same five words appear wherever progress is shown, and in the schema:
 
 - Primitives live in `src/components/ui`, follow the shadcn/ui copy-in model (cva + `cn`), and take
   `className` for layout overrides.
+- Native `<select>` is not used: Windows draws its popup, so it cannot be themed. Use
+  `components/ui/select.tsx`, which implements a themed listbox with keyboard support.
 - Screens live in `src/features/<feature>/` and compose primitives only.
 - An unbuilt surface renders `PlannedNotice` - never demo values without a "Demo data" label.
 - Every loading, empty, private, offline and error state is designed before the feature is considered
   done.
+
+## Localization
+
+- Every user-facing string in the shell goes through `useT()` from `src/i18n/useT.ts`.
+- Keys live in `src/i18n/locales/en.ts`; the type is derived from that object, so referencing a key
+  that does not exist fails the build.
+- To add a language:
+  1. Copy `en.ts` to e.g. `fr.ts` and translate the values, keeping the keys identical.
+  2. Register it in `dictionaries` and `LOCALES` in `src/i18n/index.ts`.
+  3. Nothing else changes: the Settings selector lists it automatically.
+- A missing key falls back to English, so a partially translated language never renders a raw key.
+- The preference is stored by the `useLocaleStore` Zustand store under `seikai.locale`.
+- Dates and times use `toLocaleDateString`/`toLocaleTimeString` with the system locale, so they follow
+  the operating system rather than the app's language list.

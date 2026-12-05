@@ -7,7 +7,11 @@ import { Screen } from "../../components/Screen";
 import { Badge } from "../../components/ui/badge";
 import { Toggle } from "../../components/ui/toggle";
 import { UPDATE_KEY } from "../../components/UpdateBanner";
+import { Select } from "../../components/ui/select";
 import { useAccount } from "../../hooks/useAccount";
+import { LOCALES, type Locale } from "../../i18n";
+import { useT } from "../../i18n/useT";
+import { useLocaleStore } from "../../stores/locale";
 import { SystemStatusCard } from "../dashboard/SystemStatusCard";
 import { describeError, getAppInfo } from "../../services/system";
 import { linkAccount, syncLibrary } from "../../services/steam";
@@ -23,6 +27,9 @@ import { exportData, revealExport } from "../../services/data";
 export function SettingsScreen() {
   const account = useAccount();
   const queryClient = useQueryClient();
+  const t = useT();
+  const locale = useLocaleStore((state) => state.locale);
+  const setLocale = useLocaleStore((state) => state.setLocale);
   const [apiKey, setApiKey] = useState("");
   const [message, setMessage] = useState<string | null>(null);
 
@@ -165,6 +172,22 @@ export function SettingsScreen() {
           disabled={!tracking.data || updateTracking.isPending}
           onChange={(next) => updateTracking.mutate(() => setNotifyUnlocks(next))}
         />
+      </section>
+
+      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
+        <h2 className="text-sm font-medium text-ink">{t("language.title")}</h2>
+        <p className="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-ink-dim">
+          {t("language.description")}
+        </p>
+        <div className="mt-3">
+          <Select
+            value={locale}
+            options={LOCALES.map((option) => ({ value: option.id, label: option.label }))}
+            onChange={(next) => setLocale(next as Locale)}
+            ariaLabel={t("language.label")}
+            className="w-[220px]"
+          />
+        </div>
       </section>
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
