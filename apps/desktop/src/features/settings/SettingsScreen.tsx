@@ -1,4 +1,4 @@
-import { KeyRound, Loader2, RefreshCw } from "lucide-react";
+import { KeyRound, Loader2, RefreshCw, Save } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
@@ -17,6 +17,7 @@ import {
   openReleasePage,
   setAutostart,
 } from "../../services/update";
+import { exportData, revealExport } from "../../services/data";
 
 export function SettingsScreen() {
   const account = useAccount();
@@ -68,6 +69,14 @@ export function SettingsScreen() {
 
   const openRelease = useMutation({
     mutationFn: (url: string) => openReleasePage(url),
+  });
+
+  const exportMutation = useMutation({
+    mutationFn: exportData,
+  });
+
+  const reveal = useMutation({
+    mutationFn: (path: string) => revealExport(path),
   });
 
   function handleSubmit(event: FormEvent) {
@@ -217,6 +226,63 @@ export function SettingsScreen() {
             onChange={(next) => toggleAutostart.mutate(next)}
           />
         </div>
+      </section>
+
+      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
+        <h2 className="text-sm font-medium text-ink">Your data</h2>
+        <p className="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-ink-dim">
+          Export everything Seikai stores about this account as JSON: library, playtime, achievement
+          state, pinned goals, wishlist and session history. Useful as a backup, or to move to another
+          machine.
+        </p>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => exportMutation.mutate()}
+            disabled={exportMutation.isPending}
+            className="inline-flex items-center gap-2 rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-bright disabled:opacity-60"
+          >
+            {exportMutation.isPending ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="size-3.5" aria-hidden="true" />
+            )}
+            {exportMutation.isPending ? "Writing export..." : "Export my data"}
+          </button>
+
+          {exportMutation.data ? (
+            <button
+              type="button"
+              onClick={() => reveal.mutate(exportMutation.data.path)}
+              disabled={reveal.isPending}
+              className="rounded-lg border border-line px-3 py-2 text-xs text-ink-dim transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-50"
+            >
+              Show file
+            </button>
+          ) : null}
+        </div>
+
+        {exportMutation.data ? (
+          <div className="mt-3" role="status">
+            <p className="text-[11px] text-verified">
+              Exported {exportMutation.data.games} games and {exportMutation.data.achievements}{" "}
+              achievements.
+            </p>
+            <p
+              className="mt-1 truncate font-mono text-[10px] text-ink-faint"
+              title={exportMutation.data.path}
+            >
+              {exportMutation.data.path}
+            </p>
+          </div>
+        ) : null}
+
+        {exportMutation.error ? (
+          <div className="mt-3">
+            <ErrorPanel message={describeError(exportMutation.error)} />
+          </div>
+        ) : null}
       </section>
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/40 p-5">

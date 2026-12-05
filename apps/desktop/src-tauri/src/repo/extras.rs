@@ -800,6 +800,120 @@ pub fn prune_history(db: &Database) -> Result<PruneReport, AppError> {
     })
 }
 
+// --- export -----------------------------------------------------------------
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportGame {
+    pub appid: i64,
+    pub name: String,
+    pub playtime_minutes: i64,
+    pub last_played_at: Option<i64>,
+    pub achievement_total: Option<i64>,
+    pub achievement_unlocked: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportAchievement {
+    pub appid: i64,
+    pub api_name: String,
+    pub display_name: String,
+    pub is_unlocked: bool,
+    pub unlocked_at: Option<i64>,
+    pub global_percent: Option<f64>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportPayload {
+    pub exported_at: i64,
+    pub app_version: String,
+    pub account: Option<crate::repo::Account>,
+    pub games: Vec<ExportGame>,
+    pub achievements: Vec<ExportAchievement>,
+    pub tracked: Vec<PinnedAchievement>,
+    pub wishlist: Vec<WishlistItem>,
+    pub sessions: Vec<SessionRecord>,
+}
+
+/// A portable snapshot of everything Seikai knows about this account.
+pub fn export_payload(
+    db: &Database,
+    account_id: i64,
+    app_version: &str,
+) -> Result<ExportPayload, AppError> {
+    let account = crate::repo::active_account(db)?;
+
+    let games = db.read(|conn| {
+        let mut statement = conn.prepare(
+            "SELECT g.appid, g.name, o.playtime_forever_min, o.last_played_at, g.achievement_total,
+                    (SELECT COUNT(*) FROM player_achievement pa
+                     WHERE pa.account_id = o.account_id AND pa.appid = o.appid AND pa.is_unlocked = 1) AS unlocked
+             FROM owned_game o JOIN game g ON g.appid = o.appid
+             WHERE o.account_id = ?1
+             ORDER BY o.playtime_forever_min DESC",
+        )?;
+        let rows = statement.query_map(params![account_id], |row| {
+            Ok(ExportGame {
+                appid: row.get("appid")?,
+                name: row.get("name")?,
+                playtime_minutes: row.get("playtime_forever_min")?,
+                last_played_at: row.get("last_played_at")?,
+                achievement_total: row.get("achievement_total")?,
+                achievement_unlocked: row.get("unlocked")?,
+            })
+        })?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()
+    })?;
+
+    let achievements = db.read(|conn| {
+        let mut statement = conn.prepare(
+            "SELECT pa.appid, pa.api_name,
+                    COALESCE(ad.display_name, pa.api_name) AS display_name,
+                    pa.is_unlocked, pa.unlocked_at, ar.percent AS global_percent
+             FROM player_achievement pa
+             LEFT JOIN achievement_definition ad ON ad.appid = pa.appid AND ad.api_name = pa.api_name
+             LEFT JOIN achievement_rarity ar ON ar.appid = pa.appid AND ar.api_name = pa.api_name
+             WHERE pa.account_id = ?1
+             ORDER BY pa.appid, pa.api_name",
+        )?;
+        let rows = statement.query_map(params![account_id], |row| {
+            Ok(ExportAchievement {
+                appid: row.get("appid")?,
+                api_name: row.get("api_name")?,
+                display_name: row.get("display_name")?,
+                is_unlocked: row.get::<_, i64>("is_unlocked")? != 0,
+                unlocked_at: row.get("unlocked_at")?,
+                global_percent: row.get("global_percent")?,
+            })
+        })?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()
+    })?;
+
+    Ok(ExportPayload {
+        exported_at: now_unix(),
+        app_version: app_version.to_string(),
+        account,
+        games,
+        achievements,
+        tracked: list_pinned(db, account_id)?,
+        wishlist: wishlist_list(db, account_id)?,
+        sessions: recent_sessions(db, account_id, 500)?,
+    })
+}
+
+/// Local date stamp for filenames, formatted by SQLite.
+pub fn today_stamp(db: &Database) -> Result<String, AppError> {
+    db.read(|conn| {
+        conn.query_row(
+            "SELECT strftime('%Y-%m-%d', 'now', 'localtime')",
+            [],
+            |row| row.get::<_, String>(0),
+        )
+    })
+}
+
 // --- history ----------------------------------------------------------------
 
 #[derive(Debug, Serialize)]

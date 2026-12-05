@@ -3,6 +3,25 @@
 All notable changes are recorded here. Versions follow [SemVer](https://semver.org/); the app is
 pre-1.0 until M10 completes.
 
+## [0.8.0] - header redesign, data export - 2026-12-05
+
+### Changed
+
+- **Header redesigned.** The duplicated SEIKAI lockup is gone: branding lives only in the sidebar,
+  and the header now shows the current section with its navigation icon, a pill-shaped global search,
+  a context pill and window controls. The pill reports the running game when tracking, otherwise the
+  local database state.
+- Maximise button switches to a restore glyph while the window is maximised, driven by window resize
+  events rather than guesswork.
+- Window controls lost their boxes in favour of flat hover targets with a red close state, matching
+  the rest of the app.
+
+### Added
+
+- **Export my data** in Settings: writes a pretty-printed JSON snapshot to
+  `Documents\Seikai\seikai-export-<date>.json` containing the library, playtime, achievement state,
+  rarity, pinned goals, wishlist and session history. "Show file" reveals it in Explorer.
+
 ## [0.7.0] - built-in header, robust artwork, library scale - 2026-12-05
 
 ### Added

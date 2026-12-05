@@ -1,22 +1,35 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Minus, Search, Square, X } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Copy, Minus, Search, Square, X } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { isTauriRuntime } from "../services/system";
 import { cn } from "../lib/cn";
-import { LogoMark } from "./LogoMark";
-import { sectionLabel } from "./navigation";
+import { getTrackingState } from "../services/app";
+import { isTauriRuntime } from "../services/system";
+import { findNavItem, sectionLabel } from "./navigation";
 
 /**
- * The application header doubles as the window title bar: the window is
- * undecorated, so dragging, maximise and close live here.
+ * The application header is also the window title bar: the window has no native
+ * decorations, so dragging, maximise and close live here. Branding stays in the
+ * sidebar - this bar carries location, search and window state only.
  */
 export function TopBar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
+  const [maximized, setMaximized] = useState(false);
+
+  const section = findNavItem(pathname);
+  const SectionIcon = section?.icon;
+
+  const tracking = useQuery({
+    queryKey: ["tracking", "state"],
+    queryFn: getTrackingState,
+    refetchInterval: 15_000,
+    staleTime: 5_000,
+  });
 
   useEffect(() => {
     function onKeyDown(event: globalThis.KeyboardEvent) {
@@ -30,48 +43,71 @@ export function TopBar() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  function submit() {
-    const text = query.trim();
-    navigate(text ? `/library?q=${encodeURIComponent(text)}` : "/library");
-  }
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    const window = getCurrentWindow();
+    let unlisten: (() => void) | undefined;
 
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter") {
-      submit();
-    }
-    if (event.key === "Escape") {
-      setQuery("");
-      inputRef.current?.blur();
-    }
-  }
+    void window.isMaximized().then(setMaximized).catch(() => undefined);
+    void window
+      .onResized(() => {
+        void window.isMaximized().then(setMaximized).catch(() => undefined);
+      })
+      .then((stop) => {
+        unlisten = stop;
+      })
+      .catch(() => undefined);
+
+    return () => unlisten?.();
+  }, []);
 
   function withWindow(action: (window: ReturnType<typeof getCurrentWindow>) => Promise<unknown>) {
     if (!isTauriRuntime()) return;
     void action(getCurrentWindow());
   }
 
+  function submit() {
+    const text = query.trim();
+    navigate(text ? `/library?q=${encodeURIComponent(text)}` : "/library");
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") submit();
+    if (event.key === "Escape") {
+      setQuery("");
+      inputRef.current?.blur();
+    }
+  }
+
+  const currentGame = tracking.data?.current ?? null;
+
   return (
-    <header className="relative z-10 flex h-12 shrink-0 items-center gap-3 border-b border-line bg-surface-0/85 px-3 backdrop-blur">
-      {/* Draggable brand block */}
+    <header className="relative z-10 flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-0/75 pr-2 pl-4 backdrop-blur-xl">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/12 to-transparent"
+      />
+
+      {/* Location */}
       <div
         data-tauri-drag-region
-        className="flex h-full shrink-0 items-center gap-2.5 pl-1 pr-2"
+        className="flex h-full shrink-0 items-center gap-2.5"
         onDoubleClick={() => withWindow((window) => window.toggleMaximize())}
       >
-        <LogoMark className="size-6" />
-        <span className="text-[12px] leading-none font-semibold tracking-[0.16em] text-ink">
-          SEIKAI
+        {SectionIcon ? (
+          <span className="flex size-7 items-center justify-center rounded-lg border border-line bg-surface-2/60 text-accent-bright">
+            <SectionIcon className="size-3.5" aria-hidden="true" />
+          </span>
+        ) : null}
+        <span className="text-[13px] font-medium tracking-tight text-ink">
+          {sectionLabel(pathname)}
         </span>
-        <span aria-hidden="true" className="text-ink-faint/40">
-          |
-        </span>
-        <span className="text-[11px] leading-none text-ink-dim">{sectionLabel(pathname)}</span>
       </div>
 
       {/* Search */}
-      <div className="relative hidden w-[300px] shrink-0 md:block">
+      <div className="relative hidden w-[min(340px,32vw)] shrink-0 sm:block">
         <Search
-          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-ink-faint"
+          className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-ink-faint"
           aria-hidden="true"
         />
         <input
@@ -81,9 +117,9 @@ export function TopBar() {
           onKeyDown={onKeyDown}
           placeholder="Search your library"
           aria-label="Search your library"
-          className="w-full rounded-md border border-line bg-surface-1/80 py-1.5 pr-12 pl-8 text-[12px] text-ink placeholder:text-ink-faint/70 focus:border-accent/50 focus:outline-none"
+          className="h-8 w-full rounded-full border border-line bg-surface-1/70 pr-16 pl-9 text-[12px] text-ink transition-colors placeholder:text-ink-faint/70 hover:border-line-strong focus:border-accent/40 focus:bg-surface-1 focus:ring-2 focus:ring-accent/10 focus:outline-none"
         />
-        <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-line px-1 py-0.5 text-[9px] text-ink-faint">
+        <kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-line/80 bg-surface-0/60 px-1.5 py-0.5 text-[9px] tracking-wide text-ink-faint">
           Ctrl K
         </kbd>
       </div>
@@ -91,38 +127,52 @@ export function TopBar() {
       {/* Drag filler */}
       <div
         data-tauri-drag-region
-        className="h-full min-w-6 flex-1"
+        className="h-full min-w-8 flex-1"
         onDoubleClick={() => withWindow((window) => window.toggleMaximize())}
       />
 
+      {/* Status and window controls */}
       <div className="flex shrink-0 items-center gap-2">
-        <span className="flex items-center gap-1.5 rounded-md border border-line bg-surface-1/70 px-2 py-1">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-verified" />
-          <span className="text-[10px] leading-none text-ink-dim">Local database</span>
-        </span>
+        {currentGame ? (
+          <span className="flex max-w-[220px] items-center gap-2 rounded-full border border-accent/25 bg-accent-soft px-2.5 py-1">
+            <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-accent-bright" />
+            <span className="truncate text-[10px] leading-none text-ink">
+              Tracking {currentGame.name}
+            </span>
+          </span>
+        ) : (
+          <span className="flex items-center gap-2 rounded-full border border-line bg-surface-1/60 px-2.5 py-1">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-verified" />
+            <span className="text-[10px] leading-none text-ink-dim">Local database</span>
+          </span>
+        )}
 
         {isTauriRuntime() ? (
-          <div className="ml-1 flex items-center">
-            <WindowButton
-              label="Minimise"
-              onClick={() => withWindow((window) => window.minimize())}
-            >
-              <Minus className="size-3.5" aria-hidden="true" />
-            </WindowButton>
-            <WindowButton
-              label="Maximise"
-              onClick={() => withWindow((window) => window.toggleMaximize())}
-            >
-              <Square className="size-3" aria-hidden="true" />
-            </WindowButton>
-            <WindowButton
-              label="Close"
-              danger
-              onClick={() => withWindow((window) => window.close())}
-            >
-              <X className="size-3.5" aria-hidden="true" />
-            </WindowButton>
-          </div>
+          <>
+            <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-line" />
+            <div className="flex items-center">
+              <WindowButton label="Minimise" onClick={() => withWindow((window) => window.minimize())}>
+                <Minus className="size-3.5" aria-hidden="true" />
+              </WindowButton>
+              <WindowButton
+                label={maximized ? "Restore" : "Maximise"}
+                onClick={() => withWindow((window) => window.toggleMaximize())}
+              >
+                {maximized ? (
+                  <Copy className="size-3" aria-hidden="true" />
+                ) : (
+                  <Square className="size-3" aria-hidden="true" />
+                )}
+              </WindowButton>
+              <WindowButton
+                label="Close"
+                danger
+                onClick={() => withWindow((window) => window.close())}
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </WindowButton>
+            </div>
+          </>
         ) : null}
       </div>
     </header>
@@ -135,7 +185,7 @@ function WindowButton({
   onClick,
   danger,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   label: string;
   onClick: () => void;
   danger?: boolean;
@@ -147,7 +197,7 @@ function WindowButton({
       aria-label={label}
       title={label}
       className={cn(
-        "flex size-8 items-center justify-center rounded-md text-ink-faint transition-colors",
+        "flex h-8 w-10 items-center justify-center rounded-md text-ink-faint transition-colors",
         danger ? "hover:bg-danger/20 hover:text-danger" : "hover:bg-surface-2 hover:text-ink",
       )}
     >

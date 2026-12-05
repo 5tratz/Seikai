@@ -118,6 +118,8 @@ pub fn run() {
             commands::update::open_release_page,
             commands::update::get_autostart,
             commands::update::set_autostart,
+            commands::data::export_data,
+            commands::data::reveal_export,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start the Seikai desktop runtime");
