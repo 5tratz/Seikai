@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatPercent, formatPlaytime, formatRelative } from "./format";
+import {
+  formatCount,
+  formatDate,
+  formatPercent,
+  formatPlaytime,
+  formatRelative,
+  localDay,
+  parseLocalDay,
+  todayLocalDay,
+} from "./format";
 
 describe("formatPlaytime", () => {
   it("distinguishes never played from a short session", () => {
@@ -9,15 +18,16 @@ describe("formatPlaytime", () => {
     expect(formatPlaytime(45)).toBe("45 min");
   });
 
-  it("switches to hours with one decimal, then whole hours", () => {
+  it("switches to hours with one decimal, then grouped whole hours", () => {
     expect(formatPlaytime(60)).toBe("1.0 h");
     expect(formatPlaytime(754)).toBe("12.6 h");
     expect(formatPlaytime(6000)).toBe("100 h");
+    expect(formatPlaytime(2_327 * 60)).toBe("2,327 h");
   });
 });
 
 describe("formatPercent", () => {
-  it("renders an unknown total as an em dash, never as zero", () => {
+  it("renders an unknown total as a dash, never as zero", () => {
     expect(formatPercent(null)).toBe("-");
     expect(formatPercent(0)).toBe("0%");
     expect(formatPercent(66.6)).toBe("67%");
@@ -39,5 +49,38 @@ describe("formatRelative", () => {
     expect(formatRelative(now - 120)).toBe("2 min ago");
     expect(formatRelative(now - 7200)).toBe("2 h ago");
     expect(formatRelative(null)).toBe("never");
+  });
+});
+
+describe("localDay", () => {
+  it("formats the local calendar date, not the UTC one", () => {
+    // 1 January 2027, 00:30 local. In any negative-offset zone that is still
+    // 31 December in UTC, which is the bug this helper exists to avoid.
+    const date = new Date(2027, 0, 1, 0, 30);
+
+    expect(localDay(date)).toBe("2027-01-01");
+    expect(parseLocalDay("2027-01-01").getDate()).toBe(1);
+  });
+
+  it("round-trips through parseLocalDay", () => {
+    for (const day of ["2026-12-05", "2026-02-28", "2027-01-01"]) {
+      expect(localDay(parseLocalDay(day))).toBe(day);
+    }
+  });
+
+  it("today matches the system date", () => {
+    const now = new Date();
+    const expected = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate(),
+    ).padStart(2, "0")}`;
+
+    expect(todayLocalDay()).toBe(expected);
+  });
+});
+
+describe("formatCount", () => {
+  it("groups thousands", () => {
+    expect(formatCount(999)).toBe("999");
+    expect(formatCount(1_358)).toBe("1,358");
   });
 });

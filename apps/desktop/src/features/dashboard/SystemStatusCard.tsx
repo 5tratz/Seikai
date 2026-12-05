@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+﻿import { useQuery } from "@tanstack/react-query";
 
 import { Badge } from "../../components/ui/badge";
 import {
@@ -51,7 +51,7 @@ export function SystemStatusCard() {
   const runtimeAvailable = isTauriRuntime();
 
   const info = useQuery({
-    queryKey: ["system", "app-info"],
+    queryKey: ["app-info"],
     queryFn: getAppInfo,
     enabled: runtimeAvailable,
     retry: false,

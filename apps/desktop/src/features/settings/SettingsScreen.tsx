@@ -1,5 +1,6 @@
 import { Check, KeyRound, Loader2, RefreshCw, Save } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { ErrorPanel } from "../../components/ErrorPanel";
@@ -28,6 +29,7 @@ import {
 } from "../../services/update";
 import { exportData, revealExport } from "../../services/data";
 import { getLogInfo, openLogFolder } from "../../services/diagnostics";
+import { isTauriRuntime } from "../../services/system";
 import { PROJECT } from "../../config/project";
 import { pushToast } from "../../stores/toasts";
 import {
@@ -52,16 +54,22 @@ const SECTIONS = [
 
 const THEMES: { id: ThemeId; label: string; hint: string; preview: string }[] = [
   {
-    id: "midnight",
-    label: "Midnight",
-    hint: "Deep charcoal with a soft glow",
-    preview: "bg-gradient-to-br from-[#1b1430] via-[#12121a] to-[#0a0a0f]",
-  },
-  {
     id: "aurora",
     label: "Aurora",
-    hint: "Cooler, slightly lighter surfaces",
-    preview: "bg-gradient-to-br from-[#13233d] via-[#0c1220] to-[#070b12]",
+    hint: "Cool slate surfaces, default",
+    preview: "bg-gradient-to-br from-[#20365a] via-[#16233a] to-[#0e1828]",
+  },
+  {
+    id: "midnight",
+    label: "Midnight",
+    hint: "Neutral charcoal",
+    preview: "bg-gradient-to-br from-[#2b2b3a] via-[#1c1c26] to-[#121218]",
+  },
+  {
+    id: "daylight",
+    label: "Daylight",
+    hint: "Light surfaces for bright rooms",
+    preview: "bg-gradient-to-br from-[#ffffff] via-[#eef2f8] to-[#dbe2ee]",
   },
   {
     id: "amoled",
@@ -129,6 +137,18 @@ export function SettingsScreen() {
       setApiKey("");
       setMessage(`Steam accepted the new key and returned ${result.games} games.`);
       await queryClient.invalidateQueries();
+      pushToast({
+        tone: "success",
+        title: "Steam API key updated",
+        description: `${result.games} games re-imported.`,
+      });
+    },
+    onError: (error) => {
+      pushToast({
+        tone: "error",
+        title: "Could not save the key",
+        description: describeError(error),
+      });
     },
   });
 
@@ -154,8 +174,12 @@ export function SettingsScreen() {
 
   const toggleAutostart = useMutation({
     mutationFn: (enabled: boolean) => setAutostart(enabled),
-    onSuccess: async () => {
+    onSuccess: async (_data, enabled) => {
       await queryClient.invalidateQueries({ queryKey: ["autostart"] });
+      pushToast({
+        tone: "success",
+        title: enabled ? "Seikai will start with Windows" : "Autostart disabled",
+      });
     },
   });
 
@@ -165,6 +189,20 @@ export function SettingsScreen() {
 
   const exportMutation = useMutation({
     mutationFn: exportData,
+    onSuccess: (data) => {
+      pushToast({
+        tone: "success",
+        title: "Export saved",
+        description: `${data.games} games and ${data.achievements} achievements written to Documents\\Seikai.`,
+      });
+    },
+    onError: (error) => {
+      pushToast({
+        tone: "error",
+        title: "Export failed",
+        description: describeError(error),
+      });
+    },
   });
 
   const reveal = useMutation({
@@ -198,11 +236,26 @@ export function SettingsScreen() {
     }
   }, [overlayPrefs.data]);
 
+  // The hotkey can show or hide the overlay while Settings is open.
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+
+    let unlisten: (() => void) | undefined;
+    void listen("overlay://prefs", () => {
+      void queryClient.invalidateQueries({ queryKey: ["overlay-prefs"] });
+    }).then((stop) => {
+      unlisten = stop;
+    });
+
+    return () => unlisten?.();
+  }, [queryClient]);
+
   const toggleOverlay = useMutation({
     mutationFn: (visible: boolean) => setOverlayVisible(visible),
-    onSuccess: async () => {
+    onSuccess: async (_data, visible) => {
       await queryClient.invalidateQueries({ queryKey: ["overlay-prefs"] });
       await queryClient.invalidateQueries({ queryKey: ["overlay"] });
+      pushToast({ tone: "success", title: visible ? "Overlay shown" : "Overlay hidden" });
     },
   });
 
@@ -210,6 +263,10 @@ export function SettingsScreen() {
     mutationFn: (opacity: number) => setOverlayOpacity(opacity),
     onSuccess: (data) => {
       queryClient.setQueryData(["overlay-prefs"], data);
+      pushToast({
+        tone: "success",
+        title: `Overlay transparency set to ${Math.round(data.opacity * 100)}%`,
+      });
     },
   });
 
@@ -218,6 +275,14 @@ export function SettingsScreen() {
     onSuccess: (data) => {
       queryClient.setQueryData(["overlay-prefs"], data);
       setShortcutDraft("");
+      pushToast({ tone: "success", title: `Overlay hotkey set to ${data.shortcut}` });
+    },
+    onError: (error) => {
+      pushToast({
+        tone: "error",
+        title: "Could not set that hotkey",
+        description: describeError(error),
+      });
     },
   });
 
@@ -332,14 +397,17 @@ export function SettingsScreen() {
             <p className="mt-4 text-[10px] font-semibold tracking-[0.14em] text-ink-faint uppercase">
               Theme
             </p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {THEMES.map((option) => {
                 const selected = theme === option.id;
                 return (
                   <button
                     key={option.id}
                     type="button"
-                    onClick={() => setTheme(option.id)}
+                    onClick={() => {
+                      setTheme(option.id);
+                      pushToast({ tone: "success", title: `Theme set to ${option.label}` });
+                    }}
                     aria-pressed={selected}
                     className={cn(
                       "rounded-lg border p-2 text-left transition-colors",
@@ -373,7 +441,10 @@ export function SettingsScreen() {
                   <button
                     key={option.id}
                     type="button"
-                    onClick={() => setAccent(option.id)}
+                    onClick={() => {
+                      setAccent(option.id);
+                      pushToast({ tone: "success", title: `Accent set to ${option.label}` });
+                    }}
                     aria-pressed={selected}
                     className={cn(
                       "flex items-center gap-2 rounded-lg border px-3 py-2 text-[12px] transition-colors",
@@ -412,7 +483,13 @@ export function SettingsScreen() {
                     <button
                       key={option}
                       type="button"
-                      onClick={() => setDensity(option)}
+                      onClick={() => {
+                        setDensity(option);
+                        pushToast({
+                          tone: "success",
+                          title: `Density set to ${option === "compact" ? "Compact" : "Comfortable"}`,
+                        });
+                      }}
                       aria-pressed={density === option}
                       className={cn(
                         "rounded-md px-2.5 py-1 text-[11px] capitalize transition-colors",
@@ -601,7 +678,10 @@ export function SettingsScreen() {
           description="Only reads the app id Steam publishes; never touches game memory."
           checked={tracking.data?.enabled ?? true}
           disabled={!tracking.data || updateTracking.isPending}
-          onChange={(next) => updateTracking.mutate(() => setTrackingEnabled(next))}
+          onChange={(next) => {
+              updateTracking.mutate(() => setTrackingEnabled(next));
+              pushToast({ tone: "success", title: `Tracking ${next ? "enabled" : "disabled"}` });
+            }}
         />
 
         <Toggle
@@ -609,7 +689,10 @@ export function SettingsScreen() {
           description="A Windows notification when a new achievement is observed."
           checked={tracking.data?.notifyUnlocks ?? true}
           disabled={!tracking.data || updateTracking.isPending}
-          onChange={(next) => updateTracking.mutate(() => setNotifyUnlocks(next))}
+          onChange={(next) => {
+              updateTracking.mutate(() => setNotifyUnlocks(next));
+              pushToast({ tone: "success", title: `Unlock notifications ${next ? "on" : "off"}` });
+            }}
         />
       </section>
 
@@ -625,7 +708,11 @@ export function SettingsScreen() {
           <Select
             value={locale}
             options={LOCALES.map((option) => ({ value: option.id, label: option.label }))}
-            onChange={(next) => setLocale(next as Locale)}
+            onChange={(next) => {
+              setLocale(next as Locale);
+              const label = LOCALES.find((option) => option.id === next)?.label ?? next;
+              pushToast({ tone: "success", title: `Language set to ${label}` });
+            }}
             ariaLabel={t("language.label")}
             className="w-[220px]"
           />

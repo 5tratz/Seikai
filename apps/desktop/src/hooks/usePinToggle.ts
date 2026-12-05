@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { listPinned, pinAchievement, unpinAchievement } from "../services/app";
+import { pushToast } from "../stores/toasts";
 
 /** Pin state for one game, shared by the game page and the explorer. */
 export function usePinToggle(appid: number) {
@@ -27,8 +28,12 @@ export function usePinToggle(appid: number) {
         await pinAchievement(appid, apiName);
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, apiName) => {
       await queryClient.invalidateQueries({ queryKey: ["pinned"] });
+      pushToast({
+        tone: "success",
+        title: pinnedSet.has(apiName) ? "Achievement unpinned" : "Achievement pinned",
+      });
     },
   });
 

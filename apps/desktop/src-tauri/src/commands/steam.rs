@@ -4,7 +4,8 @@
 //! and returns a serialisable DTO. Secrets never appear in a response.
 
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, State};
+use tauri_plugin_opener::OpenerExt;
 
 use crate::error::AppError;
 use crate::repo::{self, Account, Achievement, Dashboard, GameSummary, LibraryGame};
@@ -99,9 +100,46 @@ pub async fn get_achievements(
 }
 
 #[tauri::command]
-pub async fn get_dashboard(state: State<'_, AppState>) -> Result<Option<Dashboard>, AppError> {
+pub fn get_dashboard(state: State<'_, AppState>) -> Result<Option<Dashboard>, AppError> {
     let Some(account) = repo::active_account(&state.db)? else {
         return Ok(None);
     };
     repo::dashboard(&state.db, account.id).map(Some)
+}
+
+/// Opens the linked account's Steam profile in the default browser.
+///
+/// The URL comes from the account record, not from the webview, and is checked to
+/// be a Steam Community address before it is opened.
+#[tauri::command]
+pub fn open_profile_page(app: AppHandle, state: State<'_, AppState>) -> Result<(), AppError> {
+    let account = repo::active_account(&state.db)?
+        .ok_or_else(|| AppError::Credentials("No Steam account is linked.".to_string()))?;
+
+    let url = account
+        .profile_url
+        .filter(|url| url.starts_with("https://steamcommunity.com/"))
+        .ok_or_else(|| {
+            AppError::Internal("this account has no Steam profile URL to open".to_string())
+        })?;
+
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|error| AppError::Internal(format!("could not open the browser: {error}")))
+}
+
+/// Opens the game's store page in the default browser. The URL is built here from
+/// a validated app id, so the webview cannot pass an arbitrary address.
+#[tauri::command]
+pub fn open_store_page(app: AppHandle, appid: i64) -> Result<(), AppError> {
+    if appid <= 0 || appid > 4_000_000_000 {
+        return Err(AppError::Internal("that app id is not valid".to_string()));
+    }
+
+    app.opener()
+        .open_url(
+            format!("https://store.steampowered.com/app/{appid}"),
+            None::<&str>,
+        )
+        .map_err(|error| AppError::Internal(format!("could not open the store page: {error}")))
 }

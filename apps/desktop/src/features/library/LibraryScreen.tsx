@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Library, Loader2, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -93,10 +93,26 @@ export function LibraryScreen() {
           {sync.isPending ? "Refreshing..." : "Refresh library"}
         </button>
 
-        <span className="tabular ml-auto text-[11px] text-ink-faint">
-          {formatCount(games.length)} {games.length === 1 ? "game" : "games"}
-          {search ? ` matching "${search}"` : ""}
-        </span>
+        <div className="ml-auto flex items-center gap-2.5 rounded-xl border border-line bg-surface-1/50 px-3 py-1.5">
+          <span className="flex size-7 items-center justify-center rounded-lg bg-accent-soft text-accent-bright">
+            <Library className="size-3.5" aria-hidden="true" />
+          </span>
+
+          <span className="leading-tight">
+            <span className="tabular block text-[15px] font-semibold text-ink">
+              {formatCount(games.length)}
+            </span>
+            <span className="block text-[9px] tracking-wide text-ink-faint uppercase">
+              {search ? "matching" : games.length === 1 ? "game" : "games"}
+            </span>
+          </span>
+
+          {search ? (
+            <span className="max-w-[150px] truncate rounded-md bg-surface-2 px-1.5 py-0.5 text-[10px] text-ink-dim">
+              {search}
+            </span>
+          ) : null}
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-1.5">

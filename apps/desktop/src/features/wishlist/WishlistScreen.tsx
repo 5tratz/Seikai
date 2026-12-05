@@ -27,8 +27,8 @@ export function WishlistScreen() {
   return (
     <Screen
       eyebrow="Complete"
-      title="Wishlist"
-      description="Games you mean to get to. Kept locally and privately - there is no Steam wishlist sync, and nothing here is uploaded."
+      title="Backlog"
+      description="Games you mean to finish, kept locally and privately. There is no Steam sync and nothing here is uploaded."
     >
       {wishlist.error ? (
         <ErrorPanel
@@ -40,8 +40,8 @@ export function WishlistScreen() {
       {items.length === 0 ? (
         <EmptyState
           icon={Star}
-          title="Your wishlist is empty"
-          description="Add a game from its page in the library to keep it on the list. Useful for a backlog you actually intend to finish."
+          title="Your backlog is empty"
+          description="Add a game from its page in the library to keep it on the list. Useful for the games you actually intend to finish."
         >
           <Link
             to="/library"
@@ -76,7 +76,7 @@ export function WishlistScreen() {
                     type="button"
                     onClick={() => remove.mutate(item.appid)}
                     disabled={remove.isPending}
-                    aria-label={`Remove ${item.name} from the wishlist`}
+                    aria-label={`Remove ${item.name} from the backlog`}
                     className="rounded border border-line p-1 text-ink-faint transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-50"
                   >
                     <Trash2 className="size-3" aria-hidden="true" />

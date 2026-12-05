@@ -18,7 +18,7 @@ export const en = {
   "nav.hunting": "Achievement Hunting",
   "nav.tracking": "Live Tracking",
   "nav.statistics": "Statistics",
-  "nav.wishlist": "Wishlist",
+  "nav.backlog": "Backlog",
   "nav.history": "History",
   "nav.profile": "Steam Profile",
   "nav.settings": "Settings",

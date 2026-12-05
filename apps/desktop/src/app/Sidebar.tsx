@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
@@ -5,6 +6,7 @@ import { SafeImage } from "../components/SafeImage";
 import { cn } from "../lib/cn";
 import { useAccount } from "../hooks/useAccount";
 import { useT } from "../i18n/useT";
+import { getAppInfo } from "../services/system";
 import { useUiStore } from "../stores/ui";
 import { LogoMark } from "./LogoMark";
 import { NAV_GROUPS } from "./navigation";
@@ -13,6 +15,12 @@ export function Sidebar() {
   const t = useT();
   const collapsed = useUiStore((state) => state.sidebarCollapsed);
   const toggle = useUiStore((state) => state.toggleSidebar);
+
+  const appInfo = useQuery({
+    queryKey: ["app-info"],
+    queryFn: getAppInfo,
+    staleTime: Infinity,
+  });
 
   return (
     <aside
@@ -50,6 +58,12 @@ export function Sidebar() {
             </p>
             <p className="mt-1.5 truncate text-[11px] leading-none text-ink-faint">
               {t("app.tagline")}
+            </p>
+            <p
+              className="tabular mt-1.5 text-[9px] leading-none text-ink-faint/60"
+              title={appInfo.data ? `Seikai ${appInfo.data.version}` : undefined}
+            >
+              v{appInfo.data?.version ?? "0.0.1"}
             </p>
           </div>
         )}

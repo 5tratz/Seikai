@@ -12,6 +12,18 @@ running build reports against the newest published tag, so any `v0.0.2` or later
 
 ### Added
 
+- **A confirmation for every change.** Toggling a setting, switching theme, accent, language or
+  density, saving the API key, the overlay hotkey or transparency, pinning an achievement, editing the
+  backlog, exporting data and disconnecting the account now all raise a toast stating what happened.
+  Failures raise an error toast with the reason.
+- **"Open in Steam"** on the profile page, which opens the linked Steam profile in the default
+  browser. The URL comes from the stored account record and is checked to be a Steam Community
+  address before it is opened.
+- **A real light theme, "Daylight"**, and lighter Midnight and Aurora palettes. The two dark themes
+  were raised several steps so the app no longer reads as near-black; AMOLED stays true black on
+  purpose.
+- **Store page button** on a game page, beside Backlog and Refresh. The URL is built in Rust from a
+  validated app id, so the webview cannot pass an arbitrary address.
 - **Achievements are grouped.** The list now reads as two sections, Locked and Unlocked, each with a
   count, instead of one mixed column. Filters still apply inside the groups, and a group disappears
   when nothing matches it. Covered by unit tests.
@@ -61,6 +73,18 @@ running build reports against the newest published tag, so any `v0.0.2` or later
 
 ### Changed
 
+- **Game page header reads better.** Playtime is shown with a thousands separator and sits in
+  metadata pills with the last-played date and app id, instead of one dotted line of raw text.
+- **Wishlist is now Backlog.** The screen, navigation entry and game-page button were renamed to
+  describe what it does: games you mean to finish. The database table keeps its original name, so no
+  migration is needed.
+- **Overlay shows the objective, not just the name.** Each row now carries the achievement
+  description, and shows three achievements because that is the readable maximum at this size. The
+  window shrank to 330x236.
+- **History merges repeated sessions.** Playing one game three times in a day is a single entry with
+  the total time and "across 3 sessions", instead of three identical rows.
+- **Statistics no longer jumps when the range changes.** The previous range stays on screen until the
+  new one arrives, and the chart area has a fixed height.
 - **The repository owner is named in one place.** The frontend reads it from `src/config/project.ts`
   and the backend builds its URL allow-list from the existing constant, so no user name is scattered
   through the UI. The "validated against" line in Settings comes from the linked account, not from
@@ -90,6 +114,36 @@ running build reports against the newest published tag, so any `v0.0.2` or later
 - **Dashboard layout**: Recently played and Recent unlocks sit side by side in two equal columns.
 - The library refresh overlay is a proper dialog (`role="dialog"`, `aria-modal`) rather than a status
   region, so assistive technology announces it correctly.
+
+### Fixed
+
+- **The overlay shows the running game's pins**, not every pinned achievement across the library.
+  With no session it falls back to the full list.
+- **Command wiring is enforced by a test.** A new frontend test reads every source file and every
+  `invoke("name")`, then requires a matching entry in the Rust handler list, so a renamed command can
+  no longer fail only at runtime. All 48 commands, the tracking events and the i18n keys were audited
+  manually as well.
+- **Themes no longer carry a permanent violet wash.** The ambient gradient behind the content was
+  tinted by the accent colour, so every theme looked faintly purple. Each theme now defines its own
+  glow (cool blue for Aurora, none for AMOLED), independent of accent.
+- **The library count and "tracking since" read as proper stats.** Both were bare grey text; they are
+  now compact cards with an icon, a large figure and a label, and the date is formatted rather than
+  raw ISO.
+- **Statistics days now use the local calendar.** Session rows are bucketed by SQLite's `localtime`,
+  but the chart and heatmap were generating day keys in UTC, which shifted a day for anyone east or
+  west of UTC. Both now use local dates.
+- **The heatmap no longer empties with a short range.** It was fed by the range-filtered query, so
+  selecting "This week" blanked eleven twelfths of a six-month grid. It now loads its own six months.
+- **Playtime above 100 hours is readable**: `2,327 h` instead of `2327.0 h`, in both the Rust history
+  formatter and the interface.
+- **A bad overlay hotkey no longer disables the good one.** The new combination is parsed before the
+  old registration is removed.
+- **Settings reflects hotkey changes made while it is open**, via the overlay event.
+
+### Changed
+
+- **The header clock was removed** at the owner's request, and the sidebar now shows the version in
+  small type under the tagline.
 
 ## [0.8.0] - header redesign, data export - 2026-12-05
 

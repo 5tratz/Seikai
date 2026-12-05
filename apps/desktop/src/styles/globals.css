@@ -99,11 +99,10 @@
 }
 
 @layer utilities {
-  /* Ambient light behind the content area; follows the chosen accent. */
+  /* Ambient light behind the content area. The tint comes from the theme, not
+     the accent, so changing accent does not repaint the whole background. */
   .app-backdrop {
-    background-image:
-      radial-gradient(900px 480px at 12% -8%, var(--color-accent-soft), transparent 62%),
-      radial-gradient(720px 420px at 100% 0%, rgba(59, 130, 246, 0.06), transparent 58%);
+    background-image: radial-gradient(900px 480px at 12% -8%, var(--color-glow, transparent), transparent 62%);
   }
 
   .hairline {
@@ -154,19 +153,57 @@
    The settings screen writes data attributes on <html>; these rules react.
    --------------------------------------------------------------------------- */
 
-html[data-theme="aurora"] {
-  --color-surface-0: #070b12;
-  --color-surface-1: #0c1220;
-  --color-surface-2: #121b2c;
-  --color-surface-3: #1a2538;
+html[data-theme="midnight"] {
+  --color-glow: rgba(167, 139, 250, 0.07);
+  --color-surface-0: #121218;
+  --color-surface-1: #181820;
+  --color-surface-2: #20202b;
+  --color-surface-3: #2a2a38;
   --color-line: rgba(255, 255, 255, 0.08);
   --color-line-strong: rgba(255, 255, 255, 0.15);
-  --color-ink: #eef4ff;
-  --color-ink-dim: #a3b3ca;
-  --color-ink-faint: #67788f;
+  --color-ink: #f5f5f7;
+  --color-ink-dim: #a9a9b6;
+  --color-ink-faint: #767686;
+}
+
+html[data-theme="aurora"] {
+  --color-glow: rgba(56, 189, 248, 0.07);
+  --color-surface-0: #0e1828;
+  --color-surface-1: #131f33;
+  --color-surface-2: #1a2a44;
+  --color-surface-3: #233758;
+  --color-line: rgba(255, 255, 255, 0.09);
+  --color-line-strong: rgba(255, 255, 255, 0.16);
+  --color-ink: #edf4ff;
+  --color-ink-dim: #a9b9d0;
+  --color-ink-faint: #6f82a0;
+}
+
+/* A true light theme, for daylight sessions. */
+html[data-theme="daylight"] {
+  --color-glow: rgba(99, 102, 241, 0.05);
+  --color-surface-0: #f1f4f9;
+  --color-surface-1: #ffffff;
+  --color-surface-2: #e8edf5;
+  --color-surface-3: #dbe2ee;
+  --color-line: rgba(15, 23, 42, 0.1);
+  --color-line-strong: rgba(15, 23, 42, 0.18);
+  --color-ink: #101828;
+  --color-ink-dim: #475467;
+  --color-ink-faint: #667085;
+}
+
+html[data-theme="daylight"] ::-webkit-scrollbar-thumb {
+  background: #c3ccdb;
+  border-color: var(--color-surface-0);
+}
+
+html[data-theme="daylight"] ::-webkit-scrollbar-thumb:hover {
+  background: #aeb9cb;
 }
 
 html[data-theme="amoled"] {
+  --color-glow: transparent;
   --color-surface-0: #000000;
   --color-surface-1: #050506;
   --color-surface-2: #0b0b0d;

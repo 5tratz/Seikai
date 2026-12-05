@@ -49,7 +49,7 @@ export const NAV_GROUPS: NavGroup[] = [
     labelKey: "nav.group.complete",
     items: [
       { to: "/statistics", labelKey: "nav.statistics", sectionKey: "nav.statistics", icon: ChartColumn },
-      { to: "/wishlist", labelKey: "nav.wishlist", sectionKey: "nav.wishlist", icon: Star },
+      { to: "/backlog", labelKey: "nav.backlog", sectionKey: "nav.backlog", icon: Star },
       { to: "/history", labelKey: "nav.history", sectionKey: "nav.history", icon: History },
     ],
   },

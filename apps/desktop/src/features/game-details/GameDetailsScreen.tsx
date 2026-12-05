@@ -1,6 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, HardDrive, Loader2, RefreshCw, Star, Trophy } from "lucide-react";
-import { useMemo, useState } from "react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Clock,
+  ExternalLink,
+  HardDrive,
+  Hash,
+  Loader2,
+  RefreshCw,
+  Star,
+  Trophy,
+} from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { CompletionBar } from "../../components/CompletionBar";
@@ -17,7 +28,8 @@ import {
   formatRelative,
 } from "../../lib/format";
 import { describeError } from "../../services/system";
-import { getAchievements, getGame, syncGame } from "../../services/steam";
+import { pushToast } from "../../stores/toasts";
+import { getAchievements, getGame, openStorePage, syncGame } from "../../services/steam";
 import {
   addToWishlist,
   getAdapterStatus,
@@ -27,6 +39,13 @@ import {
   removeFromWishlist,
 } from "../../services/app";
 import { AchievementList } from "../achievements/AchievementList";
+
+const MetaPill = ({ icon: Icon, children }: { icon: typeof Clock; children: ReactNode }) => (
+  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/30 px-2.5 py-1 text-[10px] text-ink-dim backdrop-blur">
+    <Icon className="size-3 text-ink-faint" aria-hidden="true" />
+    {children}
+  </span>
+);
 
 export function GameDetailsScreen() {
   const { appid } = useParams<{ appid: string }>();
@@ -72,7 +91,15 @@ export function GameDetailsScreen() {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["wishlist"] });
+      pushToast({
+        tone: "success",
+        title: inWishlist ? "Removed from backlog" : "Added to backlog",
+      });
     },
+  });
+
+  const openStore = useMutation({
+    mutationFn: () => openStorePage(numericAppId),
   });
 
   const adapter = useQuery({
@@ -165,14 +192,27 @@ export function GameDetailsScreen() {
               <h1 className="truncate text-[24px] leading-tight font-semibold tracking-tight text-ink">
                 {detail.name}
               </h1>
-              <p className="mt-1 text-xs text-ink-dim">
-                {formatPlaytime(detail.playtimeMinutes)} · last played{" "}
-                {detail.lastPlayedAt ? formatDate(detail.lastPlayedAt) : "never"} · AppID{" "}
-                <span className="font-mono">{detail.appid}</span>
-              </p>
+
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <MetaPill icon={Clock}>{formatPlaytime(detail.playtimeMinutes)}</MetaPill>
+                <MetaPill icon={CalendarDays}>
+                  {detail.lastPlayedAt ? `Played ${formatDate(detail.lastPlayedAt)}` : "Never played"}
+                </MetaPill>
+                <MetaPill icon={Hash}>AppID {detail.appid}</MetaPill>
+              </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openStore.mutate()}
+                disabled={openStore.isPending}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface-0/60 px-3 py-2 text-xs text-ink backdrop-blur transition-colors hover:bg-surface-2 disabled:opacity-60"
+              >
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+                Store page
+              </button>
+
               <button
                 type="button"
                 onClick={() => toggleWishlist.mutate()}
@@ -184,7 +224,7 @@ export function GameDetailsScreen() {
                   className={inWishlist ? "size-3.5 fill-accent text-accent" : "size-3.5"}
                   aria-hidden="true"
                 />
-                {inWishlist ? "On wishlist" : "Wishlist"}
+                {inWishlist ? "In backlog" : "Add to backlog"}
               </button>
 
               <button

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type ThemeId = "midnight" | "aurora" | "amoled";
+export type ThemeId = "midnight" | "aurora" | "daylight" | "amoled";
 export type AccentId = "violet" | "magenta" | "ocean" | "mint" | "ember" | "gold";
 export type DensityId = "comfortable" | "compact";
 

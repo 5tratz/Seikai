@@ -1,10 +1,9 @@
-import { getCurrentWindow } from "@tauri-apps/api/window";
+﻿import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Copy, Database, Minus, Search, Square, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { useClock } from "../hooks/useClock";
 import { useT } from "../i18n/useT";
 import { cn } from "../lib/cn";
 import { getDatabaseHealth, isTauriRuntime } from "../services/system";
@@ -13,13 +12,12 @@ import { findNavItem, sectionKey } from "./navigation";
 /**
  * The application header is also the window title bar: the window has no native
  * decorations, so dragging, maximise and close live here. Branding stays in the
- * sidebar; this bar carries location, search, the local clock and window state.
+ * sidebar; this bar carries location, search, connection state and window controls.
  */
 export function TopBar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const t = useT();
-  const clock = useClock();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [maximized, setMaximized] = useState(false);
@@ -85,7 +83,6 @@ export function TopBar() {
 
   const connected = health.isSuccess;
   const failed = health.isError;
-  const time = clock.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 
   return (
     <header className="relative z-10 flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface-0/75 pr-2 pl-4 backdrop-blur-xl">
@@ -137,15 +134,8 @@ export function TopBar() {
         onDoubleClick={() => withWindow((window) => window.toggleMaximize())}
       />
 
-      {/* Clock, status and window controls */}
+      {/* Status and window controls */}
       <div className="flex shrink-0 items-center gap-2">
-        <span
-          className="tabular hidden pr-1 text-[11px] font-medium text-ink-faint sm:block"
-          title={clock.toLocaleDateString()}
-        >
-          {time}
-        </span>
-
         <button
           type="button"
           onClick={() => navigate("/settings")}

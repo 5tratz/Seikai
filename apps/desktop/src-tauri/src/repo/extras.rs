@@ -247,6 +247,7 @@ pub struct PinnedAchievement {
     pub description: String,
     pub icon_url: Option<String>,
     pub icon_gray_url: Option<String>,
+    pub is_hidden: bool,
     pub is_unlocked: bool,
     pub unlocked_at: Option<i64>,
     pub global_percent: Option<f64>,
@@ -326,6 +327,7 @@ pub fn list_pinned(db: &Database, account_id: i64) -> Result<Vec<PinnedAchieveme
                     COALESCE(ad.display_name, t.api_name) AS display_name,
                     COALESCE(ad.description, '') AS description,
                     ad.icon_url, ad.icon_gray_url,
+                    COALESCE(ad.is_hidden, 0) AS is_hidden,
                     COALESCE(pa.is_unlocked, 0) AS is_unlocked,
                     pa.unlocked_at,
                     ar.percent AS global_percent,
@@ -350,6 +352,7 @@ pub fn list_pinned(db: &Database, account_id: i64) -> Result<Vec<PinnedAchieveme
                 description: row.get("description")?,
                 icon_url: row.get("icon_url")?,
                 icon_gray_url: row.get("icon_gray_url")?,
+                is_hidden: row.get::<_, i64>("is_hidden")? != 0,
                 is_unlocked: row.get::<_, i64>("is_unlocked")? != 0,
                 unlocked_at: row.get("unlocked_at")?,
                 global_percent: row.get("global_percent")?,
@@ -1258,24 +1261,45 @@ pub fn history(db: &Database, account_id: i64, limit: i64) -> Result<Vec<History
         rows.collect()
     })?;
 
+    // Sessions are grouped per game per day: playing a game twice in one evening
+    // should read as one entry with the total time, not two identical rows.
     let sessions: Vec<HistoryEntry> = db.read(|conn| {
         let mut statement = conn.prepare(
-            "SELECT s.appid, g.name AS app_name, s.started_at, s.duration_sec
-             FROM game_session s JOIN game g ON g.appid = s.appid
-             WHERE s.account_id = ?1
-             ORDER BY s.started_at DESC
+            "SELECT s.appid, COALESCE(g.name, 'App ' || s.appid) AS app_name,
+                    COUNT(*) AS session_count,
+                    COALESCE(SUM(COALESCE(s.duration_sec, 0)), 0) AS total_seconds,
+                    MAX(s.started_at) AS last_started,
+                    date(s.started_at, 'unixepoch', 'localtime') AS day
+             FROM game_session s
+             LEFT JOIN game g ON g.appid = s.appid
+             WHERE s.account_id = ?1 AND s.ended_at IS NOT NULL
+             GROUP BY day, s.appid
+             ORDER BY last_started DESC
              LIMIT ?2",
         )?;
         let rows = statement.query_map(params![account_id, limit], |row| {
-            let duration: Option<i64> = row.get("duration_sec")?;
+            let total_seconds: i64 = row.get("total_seconds")?;
+            let session_count: i64 = row.get("session_count")?;
+            let app_name: String = row.get("app_name")?;
+
+            let detail = if session_count > 1 {
+                format!(
+                    "{} across {} sessions",
+                    format_playtime(total_seconds),
+                    session_count
+                )
+            } else {
+                format_playtime(total_seconds)
+            };
+
             Ok(HistoryEntry {
                 kind: "session".to_string(),
                 appid: row.get("appid")?,
-                app_name: row.get("app_name")?,
-                title: format!("Played {}", row.get::<_, String>("app_name")?),
-                detail: duration.map(format_playtime),
+                app_name: app_name.clone(),
+                title: format!("Played {app_name}"),
+                detail: Some(detail),
                 icon_url: None,
-                occurred_at: row.get("started_at")?,
+                occurred_at: row.get("last_started")?,
             })
         })?;
         rows.collect()
@@ -1288,12 +1312,34 @@ pub fn history(db: &Database, account_id: i64, limit: i64) -> Result<Vec<History
 }
 
 fn format_playtime(seconds: i64) -> String {
-    let minutes = seconds / 60;
+    let minutes = seconds.max(0) / 60;
+
     if minutes < 60 {
-        format!("{minutes} min")
-    } else {
-        format!("{:.1} h", minutes as f64 / 60.0)
+        return format!("{minutes} min");
     }
+
+    let hours = minutes as f64 / 60.0;
+
+    if hours >= 100.0 {
+        // 2,327 h reads better than 2327.0 h in a list.
+        format!("{} h", group_thousands(hours.round() as i64))
+    } else {
+        format!("{hours:.1} h")
+    }
+}
+
+fn group_thousands(value: i64) -> String {
+    let digits = value.to_string();
+    let mut grouped = String::with_capacity(digits.len() + digits.len() / 3);
+
+    for (index, character) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index).is_multiple_of(3) {
+            grouped.push(',');
+        }
+        grouped.push(character);
+    }
+
+    grouped
 }
 
 #[cfg(test)]
@@ -1360,9 +1406,55 @@ mod tests {
     }
 
     #[test]
+    fn history_merges_sessions_of_the_same_game_per_day() {
+        let db = test_db();
+        let account = test_account(&db);
+        let started = now_unix() - 3_600;
+
+        db.write(|conn| {
+            conn.execute(
+                "INSERT OR IGNORE INTO game (appid, name) VALUES (230410, 'Warframe')",
+                [],
+            )?;
+            for offset in [0_i64, 900] {
+                conn.execute(
+                    "INSERT INTO game_session
+                       (account_id, appid, started_at, ended_at, duration_sec, detection_source)
+                     VALUES (?1, 230410, ?2, ?3, 240, 'steam_registry')",
+                    params![account, started + offset, started + offset + 240],
+                )?;
+            }
+            Ok(())
+        })
+        .expect("seed sessions");
+
+        let entries = history(&db, account, 20).expect("history");
+        let sessions: Vec<_> = entries
+            .iter()
+            .filter(|entry| entry.kind == "session")
+            .collect();
+
+        assert_eq!(sessions.len(), 1, "two sessions of one game must merge");
+        let detail = sessions[0].detail.clone().unwrap_or_default();
+        assert!(
+            detail.contains("across 2 sessions"),
+            "expected the merged count, got: {detail}"
+        );
+        assert!(
+            detail.contains("8 min"),
+            "expected the summed time, got: {detail}"
+        );
+    }
+
+    #[test]
     fn playtime_formatting_is_compact() {
-        assert_eq!(format_playtime(600), "10 min");
-        assert_eq!(format_playtime(5_400), "1.5 h");
+        assert_eq!(format_playtime(0), "0 min");
+        assert_eq!(format_playtime(59 * 60), "59 min");
+        assert_eq!(format_playtime(90 * 60), "1.5 h");
+        assert_eq!(format_playtime(2_327 * 3_600), "2,327 h");
+        assert_eq!(group_thousands(999), "999");
+        assert_eq!(group_thousands(1_000), "1,000");
+        assert_eq!(group_thousands(1_234_567), "1,234,567");
     }
 
     #[test]

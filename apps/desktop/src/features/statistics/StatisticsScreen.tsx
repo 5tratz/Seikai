@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Flame, Trophy, Zap } from "lucide-react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { BarChart3, CalendarDays, Flame, Trophy, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { EmptyState } from "../../components/EmptyState";
@@ -11,9 +11,9 @@ import {
   formatDuration,
   formatPercent,
   formatPlaytime,
-  isoDay,
-  parseDay,
-  todayIso,
+  localDay,
+  parseLocalDay,
+  todayLocalDay,
 } from "../../lib/format";
 import { describeError } from "../../services/system";
 import { getActivity, getStatistics } from "../../services/app";
@@ -29,35 +29,31 @@ const RANGES: { value: ActivityRange; label: string }[] = [
 const HEATMAP_DAYS = 182;
 
 function dayLabel(day: string): string {
-  return parseDay(day).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    timeZone: "UTC",
-  });
+  return parseLocalDay(day).toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
 }
 
 /** Builds a dense day series so gaps render as zero rather than being skipped. */
 function buildSeries(daily: DayActivity[], rangeDays: number): { day: string; minutes: number }[] {
   const byDay = new Map(daily.map((entry) => [entry.day, entry.minutes]));
-  const end = todayIso();
+  const end = todayLocalDay();
 
   let start: string;
   if (rangeDays > 0) {
-    const cursor = parseDay(end);
-    cursor.setUTCDate(cursor.getUTCDate() - (rangeDays - 1));
-    start = isoDay(cursor);
+    const cursor = parseLocalDay(end);
+    cursor.setDate(cursor.getDate() - (rangeDays - 1));
+    start = localDay(cursor);
   } else {
     start = daily[0]?.day ?? end;
   }
 
   const points: { day: string; minutes: number }[] = [];
-  const cursor = parseDay(start);
-  const limit = parseDay(end);
+  const cursor = parseLocalDay(start);
+  const limit = parseLocalDay(end);
 
   while (cursor.getTime() <= limit.getTime() && points.length < 800) {
-    const key = isoDay(cursor);
+    const key = localDay(cursor);
     points.push({ day: key, minutes: byDay.get(key) ?? 0 });
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
+    cursor.setDate(cursor.getDate() + 1);
   }
 
   return points;
@@ -93,11 +89,29 @@ export function StatisticsScreen() {
   const activity = useQuery({
     queryKey: ["activity", range],
     queryFn: () => getActivity(range),
+    // Keep the previous range on screen while the new one loads, so switching
+    // ranges never blanks the cards and shifts the layout.
+    placeholderData: keepPreviousData,
   });
 
   const statistics = useQuery({ queryKey: ["statistics"], queryFn: getStatistics });
 
+  // The heatmap always covers six months, so it cannot use the range-filtered
+  // query or switching to "This week" would blank eleven twelfths of the grid.
+  const heatmap = useQuery({
+    queryKey: ["activity", "365d"],
+    queryFn: () => getActivity("365d"),
+    staleTime: 60_000,
+  });
+
   const data = activity.data;
+  const sinceLabel = data?.since
+    ? parseLocalDay(data.since).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : null;
   const series = useMemo(
     () => downsample(buildSeries(data?.daily ?? [], data?.rangeDays ?? 0)),
     [data],
@@ -133,8 +147,12 @@ export function StatisticsScreen() {
             </button>
           );
         })}
-        {data?.since ? (
-          <span className="ml-auto text-[10px] text-ink-faint">recorded since {data.since}</span>
+        {sinceLabel ? (
+          <div className="ml-auto flex items-center gap-2 rounded-xl border border-line bg-surface-1/50 px-3 py-1.5">
+            <CalendarDays className="size-3.5 text-ink-faint" aria-hidden="true" />
+            <span className="text-[10px] text-ink-faint">Tracking since</span>
+            <span className="text-[11px] font-medium text-ink">{sinceLabel}</span>
+          </div>
         ) : null}
       </div>
 
@@ -178,7 +196,7 @@ export function StatisticsScreen() {
         </div>
 
         {hasSessions ? (
-          <div className="min-h-[204px]">
+          <div className="h-[212px]">
             <PlayActivityChart points={series} />
             <div className="mt-1 flex h-4 justify-between text-[9px] text-ink-faint">
               <span>{series[0] ? dayLabel(series[0].day) : ""}</span>
@@ -187,7 +205,7 @@ export function StatisticsScreen() {
             </div>
           </div>
         ) : (
-          <p className="flex min-h-[204px] items-center justify-center text-center text-xs text-ink-dim">
+          <p className="flex h-[212px] items-center justify-center text-center text-xs text-ink-dim">
             No sessions recorded in this range. Start a Steam game while Seikai is running.
           </p>
         )}
@@ -250,7 +268,7 @@ export function StatisticsScreen() {
           </div>
           <span className="text-[10px] text-ink-faint">Last 6 months</span>
         </div>
-        <ActivityHeatmap daily={data?.daily ?? []} />
+        <ActivityHeatmap daily={heatmap.data?.daily ?? []} />
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -422,9 +440,9 @@ function PlayActivityChart({ points }: { points: { day: string; minutes: number 
 
 function ActivityHeatmap({ daily }: { daily: DayActivity[] }) {
   const byDay = new Map(daily.map((entry) => [entry.day, entry.minutes]));
-  const end = parseDay(todayIso());
+  const end = parseLocalDay(todayLocalDay());
   const start = new Date(end);
-  start.setUTCDate(start.getUTCDate() - (HEATMAP_DAYS - 1));
+  start.setDate(start.getDate() - (HEATMAP_DAYS - 1));
 
   // 182 days divides evenly into 26 columns of 7, so the grid is a clean
   // rectangle instead of a ragged calendar edge.
@@ -433,8 +451,8 @@ function ActivityHeatmap({ daily }: { daily: DayActivity[] }) {
 
   for (let index = 0; index < HEATMAP_DAYS; index += 1) {
     const cursor = new Date(start);
-    cursor.setUTCDate(start.getUTCDate() + index);
-    const day = isoDay(cursor);
+    cursor.setDate(start.getDate() + index);
+    const day = localDay(cursor);
     column.push({ day, minutes: byDay.get(day) ?? 0 });
 
     if (column.length === 7) {

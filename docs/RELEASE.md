@@ -96,6 +96,19 @@ as a one-line preview under the reminder.
 Version comparison semantics: dotted numeric segments, padded to equal length, strictly greater wins.
 So `0.5.9 → 0.10.0` is an update, and `0.6.0 → 0.6.0` is not.
 
+## Troubleshooting: the desktop shortcut keeps the old icon
+
+The icon is embedded in the executable, and it is verified after every build. Windows caches icons
+per path, and a shortcut created by an older install can keep the cached copy:
+
+1. Uninstall Seikai, and delete the desktop shortcut if it remains.
+2. Clear the icon cache: run `ie4uinit.exe -show` in a terminal, or delete
+   `%LOCALAPPDATA%\IconCache.db` and restart Explorer.
+3. Reinstall from the new `Seikai_<version>_x64-setup.exe`.
+
+If the shortcut still shows the old mark after that, check the executable itself: right-click
+`seikai.exe` → Properties → the icon shown there is the embedded one.
+
 ## Status
 
 0.4.0 is a working companion for **discovery, tracking and completion review**: connect with your own

@@ -1,4 +1,4 @@
-import { LogOut, ShieldCheck } from "lucide-react";
+import { ExternalLink, LogOut, ShieldCheck } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -10,7 +10,8 @@ import { Badge } from "../../components/ui/badge";
 import { useAccount } from "../../hooks/useAccount";
 import { formatDate, formatRelative } from "../../lib/format";
 import { describeError } from "../../services/system";
-import { unlinkAccount } from "../../services/steam";
+import { openProfilePage, unlinkAccount } from "../../services/steam";
+import { pushToast } from "../../stores/toasts";
 
 export function ProfileScreen() {
   const account = useAccount();
@@ -22,9 +23,16 @@ export function ProfileScreen() {
     mutationFn: unlinkAccount,
     onSuccess: async () => {
       await queryClient.invalidateQueries();
+      pushToast({
+        tone: "success",
+        title: "Account disconnected",
+        description: "The API key and all cached data were removed.",
+      });
       navigate("/onboarding", { replace: true });
     },
   });
+
+  const openProfile = useMutation({ mutationFn: openProfilePage });
 
   const profile = account.data?.account;
 
@@ -87,7 +95,18 @@ export function ProfileScreen() {
 
         {unlink.error ? <ErrorPanel message={describeError(unlink.error)} /> : null}
 
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openProfile.mutate()}
+            disabled={openProfile.isPending || !profile.profileUrl}
+            title={profile.profileUrl ?? undefined}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-xs text-ink transition-colors hover:bg-surface-2 disabled:opacity-40"
+          >
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+            Open in Steam
+          </button>
+
           {confirming ? (
             <>
               <button
@@ -96,7 +115,7 @@ export function ProfileScreen() {
                 disabled={unlink.isPending}
                 className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-1.5 text-xs text-danger transition-colors hover:bg-danger/20 disabled:opacity-60"
               >
-                {unlink.isPending ? "Disconnecting…" : "Yes, disconnect and delete data"}
+                {unlink.isPending ? "Disconnecting..." : "Yes, disconnect and delete data"}
               </button>
               <button
                 type="button"
@@ -117,6 +136,12 @@ export function ProfileScreen() {
             </button>
           )}
         </div>
+
+        {openProfile.error ? (
+          <div className="mt-3">
+            <ErrorPanel message={describeError(openProfile.error)} />
+          </div>
+        ) : null}
       </div>
     </Screen>
   );

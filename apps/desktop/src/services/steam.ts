@@ -57,3 +57,13 @@ export function getAchievements(appid: number): Promise<Achievement[]> {
 export function getDashboard(): Promise<Dashboard | null> {
   return invoke<Dashboard | null>("get_dashboard");
 }
+
+/** Opens the game's Steam store page in the default browser. */
+export function openStorePage(appid: number): Promise<void> {
+  return invoke<void>("open_store_page", { appid });
+}
+
+/** Opens the linked account's Steam profile in the default browser. */
+export function openProfilePage(): Promise<void> {
+  return invoke<void>("open_profile_page");
+}

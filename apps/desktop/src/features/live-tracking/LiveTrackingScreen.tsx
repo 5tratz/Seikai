@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Clock, Gamepad2 } from "lucide-react";
 
 import { EmptyState } from "../../components/EmptyState";
@@ -9,6 +9,7 @@ import { Badge } from "../../components/ui/badge";
 import { Toggle } from "../../components/ui/toggle";
 import { formatDate, formatPlaytime, formatRelative } from "../../lib/format";
 import { describeError } from "../../services/system";
+import { pushToast } from "../../stores/toasts";
 import {
   getSessions,
   getTodayPlaytime,
@@ -130,7 +131,10 @@ export function LiveTrackingScreen() {
             description="Opens a session when a Steam game starts and closes it when it exits."
             checked={state?.enabled ?? true}
             disabled={!state || update.isPending}
-            onChange={(next) => update.mutate(() => setTrackingEnabled(next))}
+            onChange={(next) => {
+              update.mutate(() => setTrackingEnabled(next));
+              pushToast({ tone: "success", title: `Tracking ${next ? "enabled" : "disabled"}` });
+            }}
           />
 
           <Toggle
@@ -138,7 +142,10 @@ export function LiveTrackingScreen() {
             description="Windows notification when a new achievement is observed while tracking."
             checked={state?.notifyUnlocks ?? true}
             disabled={!state || update.isPending}
-            onChange={(next) => update.mutate(() => setNotifyUnlocks(next))}
+            onChange={(next) => {
+              update.mutate(() => setNotifyUnlocks(next));
+              pushToast({ tone: "success", title: `Unlock notifications ${next ? "on" : "off"}` });
+            }}
           />
 
           <Toggle
@@ -146,7 +153,10 @@ export function LiveTrackingScreen() {
             description="Compact always-on-top panel with your pinned achievements. Works over borderless-windowed games; exclusive fullscreen will hide it."
             checked={overlay.data ?? false}
             disabled={overlay.isPending || toggleOverlay.isPending}
-            onChange={(next) => toggleOverlay.mutate(next)}
+            onChange={(next) => {
+                toggleOverlay.mutate(next);
+                pushToast({ tone: "success", title: next ? "Overlay shown" : "Overlay hidden" });
+              }}
           />
 
           <div className="flex items-center justify-between gap-3 border-t border-line py-2.5">
@@ -162,7 +172,11 @@ export function LiveTrackingScreen() {
                 value: String(option.value),
                 label: option.label,
               }))}
-              onChange={(next) => update.mutate(() => setPollSeconds(Number(next)))}
+              onChange={(next) => {
+                update.mutate(() => setPollSeconds(Number(next)));
+                const label = POLL_OPTIONS.find((option) => String(option.value) === next)?.label;
+                pushToast({ tone: "success", title: `Refresh interval ${label?.toLowerCase() ?? "updated"}` });
+              }}
               ariaLabel="Unlock refresh interval"
               align="end"
               className="w-[148px]"

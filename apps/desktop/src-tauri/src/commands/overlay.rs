@@ -79,11 +79,22 @@ pub fn toggle(app: &AppHandle) {
 }
 
 /// Registers the single overlay hotkey, replacing any previous one.
+///
+/// The new combination is parsed before the old one is removed, so a typo cannot
+/// leave the user without a working hotkey.
 pub fn register_shortcut(app: &AppHandle, combo: &str) -> Result<(), AppError> {
+    use tauri_plugin_global_shortcut::Shortcut;
+
+    let parsed: Shortcut = combo.parse().map_err(|_| {
+        AppError::Internal(format!(
+            "\"{combo}\" is not a shortcut Windows understands. Try Ctrl+Shift+O."
+        ))
+    })?;
+
     let manager = app.global_shortcut();
     let _ = manager.unregister_all();
 
-    manager.register(combo).map_err(|error| {
+    manager.register(parsed).map_err(|error| {
         AppError::Internal(format!(
             "Windows rejected the shortcut \"{combo}\": {error}"
         ))
@@ -182,4 +193,45 @@ pub fn restore(app: &AppHandle) {
             let _ = window.show();
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The hotkey only works if the string we ship actually parses. A silent
+    /// failure here would look like "the overlay shortcut does nothing".
+    #[test]
+    fn the_default_shortcut_is_understood() {
+        use tauri_plugin_global_shortcut::Shortcut;
+
+        assert!(
+            DEFAULT_SHORTCUT.parse::<Shortcut>().is_ok(),
+            "the shipped default {DEFAULT_SHORTCUT} must parse"
+        );
+
+        for combination in [
+            "Ctrl+Shift+O",
+            "Ctrl+Alt+F9",
+            "Shift+F10",
+            "Ctrl+Shift+Space",
+        ] {
+            assert!(
+                combination.parse::<Shortcut>().is_ok(),
+                "{combination} should be a valid shortcut"
+            );
+        }
+
+        for nonsense in ["", "definitely not a shortcut", "Ctrl+NotAKey"] {
+            assert!(
+                nonsense.parse::<Shortcut>().is_err(),
+                "{nonsense:?} should be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn the_opacity_default_is_in_range() {
+        assert!((0.25..=0.95).contains(&DEFAULT_OPACITY));
+    }
 }

@@ -96,7 +96,7 @@ export function App() {
               <Route path="hunting" element={<HuntingScreen />} />
               <Route path="tracking" element={<LiveTrackingScreen />} />
               <Route path="statistics" element={<StatisticsScreen />} />
-              <Route path="wishlist" element={<WishlistScreen />} />
+              <Route path="backlog" element={<WishlistScreen />} />
               <Route path="history" element={<HistoryScreen />} />
               <Route path="profile" element={<ProfileScreen />} />
               <Route path="settings" element={<SettingsScreen />} />

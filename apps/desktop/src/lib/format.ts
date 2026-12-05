@@ -7,8 +7,12 @@ export function formatPlaytime(minutes: number): string {
   if (minutes < 60) {
     return `${minutes} min`;
   }
+
   const hours = minutes / 60;
-  return hours >= 100 ? `${Math.round(hours)} h` : `${hours.toFixed(1)} h`;
+  if (hours >= 100) {
+    return `${formatCount(Math.round(hours))} h`;
+  }
+  return `${hours.toFixed(1)} h`;
 }
 
 export function formatCount(value: number): string {
@@ -34,6 +38,27 @@ export function parseDay(day: string): Date {
 /** `YYYY-MM-DD` for a UTC date. */
 export function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Local calendar day as `YYYY-MM-DD`.
+ *
+ * Session rows are bucketed by SQLite's `localtime`, so matching those keys with
+ * UTC dates shifts a day for anyone east or west of UTC. Statistics must use
+ * this instead of `isoDay`.
+ */
+export function localDay(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function todayLocalDay(): string {
+  return localDay(new Date());
+}
+
+export function parseLocalDay(day: string): Date {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(year ?? 1970, (month ?? 1) - 1, date ?? 1);
 }
 
 export function todayIso(): string {

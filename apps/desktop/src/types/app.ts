@@ -42,6 +42,7 @@ export interface PinnedAchievement {
   description: string;
   iconUrl: string | null;
   iconGrayUrl: string | null;
+  isHidden: boolean;
   isUnlocked: boolean;
   unlockedAt: number | null;
   globalPercent: number | null;

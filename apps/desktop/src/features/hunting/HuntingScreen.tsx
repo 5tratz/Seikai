@@ -17,6 +17,7 @@ import {
 } from "../../services/app";
 import type { PinnedAchievement } from "../../types/app";
 import { ProvenanceBadge } from "../../components/ProvenanceBadge";
+import { pushToast } from "../../stores/toasts";
 
 export function HuntingScreen() {
   const pinned = useQuery({ queryKey: ["pinned"], queryFn: listPinned });
@@ -89,6 +90,7 @@ function PinnedRow({ item }: { item: PinnedAchievement }) {
     mutationFn: () => unpinAchievement(item.appid, item.apiName),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["pinned"] });
+      pushToast({ tone: "success", title: "Achievement unpinned" });
     },
   });
 

@@ -118,6 +118,8 @@ pub fn run() {
             commands::steam::get_game,
             commands::steam::get_achievements,
             commands::steam::get_dashboard,
+            commands::steam::open_store_page,
+            commands::steam::open_profile_page,
             commands::tracking::get_tracking_state,
             commands::tracking::set_tracking_enabled,
             commands::tracking::set_poll_seconds,
