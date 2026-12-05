@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 
 import { cn } from "../lib/cn";
+import { useAccount } from "../hooks/useAccount";
 import { LogoMark } from "./LogoMark";
 import { NAV_GROUPS } from "./navigation";
 
@@ -71,15 +72,50 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <div className="border-t border-line px-5 py-4">
-        <div className="flex items-center gap-2">
-          <span className="size-1.5 rounded-full bg-verified" aria-hidden="true" />
-          <p className="text-[11px] text-ink-faint">Local build · v0.1.0</p>
-        </div>
-        <p className="mt-1.5 text-[10px] leading-relaxed text-ink-faint/70">
-          Not affiliated with Valve.
-        </p>
+      <div className="border-t border-line px-3 py-3">
+        <AccountFooter />
       </div>
     </aside>
+  );
+}
+
+function AccountFooter() {
+  const account = useAccount();
+  const profile = account.data?.account;
+
+  if (!profile) {
+    return (
+      <p className="px-2 text-[10px] leading-relaxed text-ink-faint/70">
+        Not affiliated with Valve.
+      </p>
+    );
+  }
+
+  return (
+    <>
+      <NavLink
+        to="/profile"
+        className="flex items-center gap-2.5 rounded-lg px-1 py-1.5 transition-colors hover:bg-surface-2"
+      >
+        {profile.avatarUrl ? (
+          <img
+            src={profile.avatarUrl}
+            alt=""
+            width={28}
+            height={28}
+            className="size-7 shrink-0 rounded-full border border-line"
+          />
+        ) : (
+          <div className="size-7 shrink-0 rounded-full border border-line bg-surface-3" />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[11px] font-medium text-ink">{profile.personaName}</p>
+          <p className="truncate text-[10px] text-ink-faint">Steam profile</p>
+        </div>
+      </NavLink>
+      <p className="mt-1.5 px-1 text-[10px] leading-relaxed text-ink-faint/60">
+        Not affiliated with Valve.
+      </p>
+    </>
   );
 }

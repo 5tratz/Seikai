@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2.13.0",
   "productName": "Seikai",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "app.seikai.companion",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -26,7 +26,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: https://media.steampowered.com https://cdn.cloudflare.steamstatic.com https://shared.akamai.steamstatic.com https://store.cloudflare.steamstatic.com; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: https://media.steampowered.com https://steamcdn-a.akamaihd.net https://cdn.akamai.steamstatic.com https://cdn.cloudflare.steamstatic.com https://shared.akamai.steamstatic.com https://shared.cloudflare.steamstatic.com https://avatars.akamai.steamstatic.com https://avatars.cloudflare.steamstatic.com https://avatars.fastly.steamstatic.com https://store.cloudflare.steamstatic.com; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
     }
   },
   "bundle": {

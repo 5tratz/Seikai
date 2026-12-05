@@ -4,16 +4,21 @@
 //! launching a window; `main.rs` is only an entry point.
 
 mod commands;
-mod database;
+pub mod database;
 mod error;
+pub mod repo;
 mod state;
+pub mod steam;
+pub mod sync;
+
+pub use database::Database;
+pub use steam::{SteamClient, SteamError};
 
 use std::fs;
 
 use tauri::Manager;
 use tracing_subscriber::EnvFilter;
 
-use crate::database::Database;
 use crate::state::AppState;
 
 pub fn run() {
@@ -52,6 +57,15 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::system::app_info,
             commands::system::database_health,
+            commands::steam::get_account,
+            commands::steam::link_account,
+            commands::steam::unlink_account,
+            commands::steam::sync_library,
+            commands::steam::sync_game,
+            commands::steam::get_library,
+            commands::steam::get_game,
+            commands::steam::get_achievements,
+            commands::steam::get_dashboard,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start the Seikai desktop runtime");

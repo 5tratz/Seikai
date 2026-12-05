@@ -125,6 +125,25 @@ impl Database {
         rusqlite::version()
     }
 
+    /// Run a read against the shared connection.
+    pub fn read<T>(
+        &self,
+        operation: impl FnOnce(&Connection) -> rusqlite::Result<T>,
+    ) -> Result<T, AppError> {
+        let conn = self.lock()?;
+        operation(&conn).map_err(AppError::from)
+    }
+
+    /// Run a write against the shared connection. The closure receives `&mut`
+    /// so it can open a transaction for multi-statement changes.
+    pub fn write<T>(
+        &self,
+        operation: impl FnOnce(&mut Connection) -> rusqlite::Result<T>,
+    ) -> Result<T, AppError> {
+        let mut conn = self.lock()?;
+        operation(&mut conn).map_err(AppError::from)
+    }
+
     fn lock(&self) -> Result<MutexGuard<'_, Connection>, AppError> {
         self.conn.lock().map_err(|_| AppError::LockPoisoned)
     }

@@ -19,8 +19,8 @@ export function TopBar() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <Badge tone="neutral">Offline-first</Badge>
-        <Badge tone="accent">M1 · foundation</Badge>
+        <Badge tone="neutral">Local only</Badge>
+        <Badge tone="accent">Early build</Badge>
       </div>
     </header>
   );

@@ -14,6 +14,12 @@ pub enum AppError {
 
     #[error("the local database lock was poisoned by a previous failure")]
     LockPoisoned,
+
+    #[error("{0}")]
+    Credentials(String),
+
+    #[error("{0}")]
+    Steam(#[from] crate::steam::SteamError),
 }
 
 impl AppError {
@@ -22,6 +28,8 @@ impl AppError {
             AppError::Database(_) => "database_error",
             AppError::Io(_) => "io_error",
             AppError::LockPoisoned => "lock_poisoned",
+            AppError::Credentials(_) => "credentials_error",
+            AppError::Steam(error) => error.code(),
         }
     }
 }

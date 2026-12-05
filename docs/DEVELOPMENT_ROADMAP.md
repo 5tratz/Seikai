@@ -1,7 +1,8 @@
 # Development Roadmap
 
-**Current milestone: M1 complete (awaiting review).** M0 was approved on 2026-12-05; no milestone
-starts before the previous one is reviewed.
+**Current version: 0.2.0 — real Steam data.** M0 and M1 were approved; the owner then asked for a
+usable, shareable build, so a deliberate vertical slice of M2 + M4 was delivered ahead of schedule
+and the hosted-login milestone was replaced by a local key mode.
 
 ## How we work
 
@@ -10,68 +11,64 @@ starts before the previous one is reviewed.
 3. Run the relevant checks (`pnpm typecheck`, `pnpm test`, `pnpm test:rust`, `pnpm clippy`) before
    declaring work complete.
 4. Never present mock, placeholder or manually entered data as automatic Steam integration.
-5. Never invent Steam API behaviour — verify against documentation and record it in
+5. Never invent Steam API behaviour — verify against the live API and record it in
    [STEAM_INTEGRATION.md](STEAM_INTEGRATION.md).
 6. Commit after each stable milestone and before risky refactors.
 
 ## Milestones
 
-| # | Milestone | Status | Acceptance criteria |
+| # | Milestone | Status | Notes |
 |---|---|---|---|
-| M0 | Technical blueprint | ✅ Approved 2026-12-05 | Architecture, API feasibility, security model, data model, risks and plan accepted |
-| M1 | Project foundation | ✅ Built, awaiting review | Repo + git, toolchain pins, pnpm workspace, Tauri shell, design tokens, navigation with all routes, SQLite + migrations verified, scripts green, README and roadmap |
-| M2 | UI foundation | ⬜ Next | Polished Dashboard, Library, Game Details, Achievements, Hunting, Live Tracking, Statistics and Settings using fixtures **clearly marked as demo data**; provenance badges, no-counter, privacy and offline states reachable; keyboard + contrast checks; screenshots reviewed |
-| M3 | Steam authentication | ⬜ | Backend live on HTTPS; OpenID start/callback/verification with tests; one-time code + PKCE; tokens in Credential Manager; silent refresh; sign-out revokes and wipes; forged claimed_id, replayed code and state mismatch all rejected |
-| M4 | Steam data integration | ⬜ | Profile, library, recent games, schema, unlock state, rarity and stats through the backend; typed clients, error taxonomy, TTL caching, quota accounting; real library renders with artwork; refresh + offline verified |
-| M5 | Tracking engine | ⬜ | Session detection (registry, process fallback, manual); engine loop with jitter/backoff/budget; persistent snapshots and events; Tauri events; crash and restart recovery; 429 handling cannot corrupt state |
-| M6 | First game integration | ⬜ | One game chosen against documented criteria; adapter implements the trait and declares capabilities/rules; a real in-game action becomes a labelled progress update end to end; fixture tests; limitations documented |
-| M7 | Achievement hunting | ⬜ | Pin/unpin with ordering; manual counters and notes; hunting dashboard; roadmaps from real metadata only; provenance on every value |
-| M8 | Desktop experience | ⬜ | Notifications for unlocks/milestones; optional compact overlay (borderless-windowed only); autostart, single instance, tray and background behaviour; preference persistence |
-| M9 | Statistics & polish | ⬜ | History timeline, completion %, rarest achievements, trends; retention/rollup job; cold start < 2 s and idle CPU < 1 %; accessibility audit; all error states designed |
-| M10 | Release preparation | ⬜ | Security review, CI test suite, signed NSIS + MSI, updater keys backed up, `latest.json` pipeline, privacy policy and Valve disclaimer, release checklist |
+| M0 | Technical blueprint | ✅ Approved 2026-12-05 | Architecture, API feasibility, security model, data model, risks |
+| M1 | Project foundation | ✅ Approved | Shell, navigation, SQLite schema, design tokens, installer pipeline |
+| M2 | UI foundation | 🟡 Core done | Onboarding, dashboard, library, game details, achievement explorer, profile, settings are built against **real** data rather than fixtures. Hunting, Live Tracking, Statistics, Wishlist and History remain "not built yet" |
+| M3 | Steam authentication | ⤼ Deferred | Replaced by local key mode (see [AUTHENTICATION.md](AUTHENTICATION.md)) after the owner asked for something usable and shareable without hosting a server. Hosted Steam OpenID can be added later without changing the data layer |
+| M4 | Steam data integration | 🟡 Core done | Profile, library, schema, unlock state and global rarity are live, with caching, error taxonomy and quota-aware on-demand reads. Per-game statistics are read only when a game publishes them; no incremental progress exists |
+| M5 | Tracking engine | ⬜ Next | Session detection (Steam registry + process fallback), engine loop with jitter/backoff/budget, persistent snapshots, Tauri events, restart recovery |
+| M6 | First game integration | ⬜ | One game with accessible legitimate progress data, implemented end to end against the adapter contract |
+| M7 | Achievement hunting | ⬜ | Pin/unpin, manual counters, notes, hunting dashboard, roadmaps from real metadata only |
+| M8 | Desktop experience | ⬜ | Notifications, optional compact overlay (borderless-windowed only), autostart, tray, preferences |
+| M9 | Statistics & polish | ⬜ | History timeline, rarest achievements, trends, retention jobs, performance, accessibility |
+| M10 | Release preparation | ⬜ | Security review, CI, code signing, updater + `latest.json`, privacy policy, release checklist |
 
-## M1 — what exists today
+## 0.2.0 — what is implemented
 
-- Repository initialised with git, `.gitignore` (secrets, build output, local databases), `.editorconfig`,
-  `rust-toolchain.toml` and a pnpm workspace.
-- Tauri 2 shell: strict CSP, one window, minimal capabilities, `app_info` and `database_health` commands.
-- SQLite: bundled engine, WAL, foreign keys, migration runner, 19-table initial schema.
-- React shell: navigation rail, top bar, 12 routes, design tokens, and a live runtime card proving
-  webview → IPC → SQLite works.
-- Documentation: brief, architecture, schema, Steam integration, UI system, roadmap, changelog.
+- **Connection**: profile + own API key, stored in Windows Credential Manager; the key is validated
+  against Steam before anything is cached. No server.
+- **Library**: owned games, playtime, last played, artwork, search, sort and filters; completion is
+  shown only for games whose achievement list has been read.
+- **Game detail**: header artwork, completion, achievement count, on-demand sync, privacy banner.
+- **Achievements**: definitions with icons, hidden state, unlock state, unlock date and global
+  rarity; filters for locked, unlocked, hidden and rare.
+- **Dashboard**: games owned, achievements unlocked of those read, overall completion, perfect games,
+  recently played, recent unlocks observed by Seikai.
+- **History**: unlock events are recorded with the observation time.
+- **Profile**: persona, avatar, SteamID64, visibility, link/sync timestamps, disconnect.
+- **Settings**: replace the stored API key without losing history.
 
-## M1 verification status
-
-Automated checks, all passing on 2026-12-05:
+## 0.2.0 — verification
 
 | Check | Result |
 |---|---|
 | `pnpm typecheck` (TypeScript 5.9, strict) | pass |
-| `pnpm test` (Vitest 5, jsdom) | 8 tests pass |
-| `pnpm build` (Vite 8 production bundle) | pass, 345 kB JS / 20 kB CSS |
-| `cargo test` | 4 tests pass (migrations, expected tables, cascades, on-disk WAL reopen) |
+| `pnpm test` (Vitest 5, jsdom) | 14 tests pass |
+| `pnpm build` | pass |
+| `cargo test` | 11 unit tests pass |
+| `cargo test -- --ignored` | 4 live tests pass against the real Steam API |
 | `cargo clippy --all-targets -- -D warnings` | clean |
 | `cargo fmt --check` | clean |
-| Vite dev server on `127.0.0.1:1420` | serves the shell; Tailwind tokens compiled |
+| `pnpm dist` (NSIS installer) | builds |
 
-**Not verified:** the assembled desktop window. The agent's shell runs in a restricted sandbox that
-denies the named pipes Chromium and WebView2 require, so no GUI can start there (`WebView2 error
-0x8000FFFF`). The Rust setup path is covered by tests; the window itself needs one human run:
+Live tests prove, against Valve's API: a valid key reads a profile, a rejected key maps to
+`InvalidKey`, a private profile maps to `ProfileNotPublic`, and a full game sync caches definitions
+and rarity while recording **zero** unlocks.
 
-```powershell
-pnpm tauri dev
-```
+## Known gaps
 
-Expected on first run: a 1440×900 dark window titled *Seikai*, the navigation rail, the Dashboard with
-a green **Connected** badge, schema version `1 / 1`, 19 tables, journal mode `wal`, and a database at
-`%APPDATA%\app.seikai.companion\seikai.db`.
-
-
-## Known gaps at M1
-
-- No Steam account, no Steam data, no backend. The Dashboard card is the only live data on screen.
-- Light theme, notifications, overlay, tray and updater are deliberately absent until their milestones.
-- `packages/contracts` and `apps/api` are created at M3, when there is something to share.
-- ESLint/Prettier are not configured yet; `tsc`, `cargo clippy` and `cargo fmt` cover correctness now.
-  Formatting/linting policy is an M9 polish task.
-- E2E (WebdriverIO + `tauri-driver`) is introduced with the first real user journey in M3.
+- The assembled desktop window cannot be verified by the development agent: its shell denies the
+  named pipes Chromium/WebView2 require. Run `pnpm tauri build` output or `pnpm tauri dev` to confirm
+  the UI visually.
+- No live tracking, notifications, overlay, or manual counters yet (M5–M8).
+- Statistics screen is still a placeholder; the data it needs is already in SQLite.
+- The installer is unsigned and will trigger SmartScreen until M10.
+- `packages/contracts` is still unnecessary: there is exactly one consumer of the DTOs.

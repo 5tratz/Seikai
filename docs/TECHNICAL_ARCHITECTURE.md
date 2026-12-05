@@ -1,24 +1,23 @@
 # Technical Architecture
 
-Status: M1 — the desktop foundation is implemented; the backend arrives in M3.
+Status: 0.2.0 — Steam data is live through a local key. The hosted backend described below is
+**deferred** (see [AUTHENTICATION.md](AUTHENTICATION.md)); no server exists today.
 
 ## 1. Shape
 
-Three deployables, one repository. The desktop app is **local-first**: the UI works from SQLite and
-only uses the network to refresh.
+One deployable, local-first: the UI works from SQLite and only uses the network to refresh from Valve.
 
 ```
-React 19 (WebView2)  ──invoke/events──  Rust core (Tauri 2)  ──HTTPS──  Backend (M3)
-                                           │                              │
-                                           └── SQLite (local)             └── Steam Web API
+React 19 (WebView2)  ──invoke/events──  Rust core (Tauri 2)  ──HTTPS/rustls──  Steam Web API
+                                           │                  (user's own key)
+                                           └── SQLite (local)
 ```
 
 | Layer | Responsibility | Must never |
 |---|---|---|
 | React | Screens, state, presentation | Construct Steam URLs, hold credentials, own business rules |
-| Rust core | Steam client, tracking engine, persistence, notifications, overlay | Trust unvalidated IPC input |
-| Backend (M3) | Steam OpenID verification, session tokens, Steam API proxy | Store game history it does not need |
-| SQLite | Cache, history, preferences, notes | Be the only copy of anything irreplaceable |
+| Rust core | Steam client, sync, persistence, notifications, overlay | Trust unvalidated IPC input |
+| SQLite | Cache, history, preferences, notes | Store the API key or be the only copy of anything irreplaceable |
 
 ### Why Rust owns the data path
 
@@ -26,10 +25,13 @@ Every Steam call and every write goes through Rust. The webview can only call a 
 commands, so an XSS in a game title or persona name cannot reach the network or the filesystem.
 It also means tracking keeps working while the window is hidden or the UI is busy.
 
-### Why the backend exists
+### Why there is no backend (yet)
 
-Two reasons only: Steam OpenID must be verified server-side, and the Steam Web API key must never
-ship in a desktop client. It is not a general API for the UI — the UI talks to Rust.
+The M0 blueprint called for one, for two reasons: server-side OpenID verification, and keeping the
+Steam API key out of the distributed client. Local key mode satisfies both without a server — the key
+is the *user's own*, stored in Windows Credential Manager, and identity comes from Valve's response
+rather than from client input. A hosted login can be added later as an optional path; the Steam
+client and repositories are already independent of how the key was obtained.
 
 ## 2. Repository layout
 
@@ -70,8 +72,8 @@ Persist-then-emit is deliberate: a crash between the two loses an animation, not
 | Routing | `HashRouter` | The production bundle is static under a custom protocol; hash routes need no rewrite rules |
 | SQLite access | `rusqlite` (bundled) behind Rust repositories | Transactions, FTS5, type safety; no SQL in the frontend; avoids `tauri-plugin-sql`'s higher MSRV |
 | Migrations | Hand-rolled runner on `PRAGMA user_version` | ~30 lines, no compatibility matrix, one transaction per migration |
-| Backend | Node 24 + TypeScript + Fastify (M3) | Shared types with the app; OpenID 2.0 validator written and tested in-house |
-| Secrets | Backend env for the Steam key; OS keyring for the session | Nothing sensitive in the bundle or the repo |
+| Backend | None in 0.2.0; optional hosted OpenID later | Become a requirement for the app to work |
+| Secrets | OS keyring for the user's own key; none in the bundle | Ship any Valve credential |
 | Progress | Explicit provenance per value | The API has no incremental counters; honesty is a hard requirement |
 | Overlay | Tauri window, borderless-windowed only | Exclusive fullscreen cannot be covered; no injection, ever |
 

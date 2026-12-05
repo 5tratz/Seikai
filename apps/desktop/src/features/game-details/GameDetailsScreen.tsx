@@ -1,26 +1,196 @@
-import { useParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Loader2, RefreshCw, Trophy } from "lucide-react";
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
 
-import { PlannedNotice } from "../../components/PlannedNotice";
-import { Screen } from "../../components/Screen";
-import { Badge } from "../../components/ui/badge";
+import { CompletionBar } from "../../components/CompletionBar";
+import { EmptyState } from "../../components/EmptyState";
+import { ErrorPanel } from "../../components/ErrorPanel";
+import { formatCount, formatDate, formatPercent, formatPlaytime } from "../../lib/format";
+import { describeError } from "../../services/system";
+import { getAchievements, getGame, syncGame } from "../../services/steam";
+import { AchievementList } from "../achievements/AchievementList";
 
 export function GameDetailsScreen() {
   const { appid } = useParams<{ appid: string }>();
+  const numericAppId = Number(appid);
+  const queryClient = useQueryClient();
+  const [privacyNote, setPrivacyNote] = useState<string | null>(null);
+
+  const game = useQuery({
+    queryKey: ["game", numericAppId],
+    queryFn: () => getGame(numericAppId),
+    enabled: Number.isFinite(numericAppId),
+  });
+
+  const achievements = useQuery({
+    queryKey: ["achievements", numericAppId],
+    queryFn: () => getAchievements(numericAppId),
+    enabled: Number.isFinite(numericAppId),
+  });
+
+  const sync = useMutation({
+    mutationFn: () => syncGame(numericAppId),
+    onSuccess: async (result) => {
+      setPrivacyNote(result.privacyError);
+      await queryClient.invalidateQueries({ queryKey: ["game", numericAppId] });
+      await queryClient.invalidateQueries({ queryKey: ["achievements", numericAppId] });
+      await queryClient.invalidateQueries({ queryKey: ["library"] });
+      await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+  });
+
+  const detail = game.data;
+
+  if (game.isPending) {
+    return <p className="text-sm text-ink-faint">Loading game…</p>;
+  }
+
+  if (!detail) {
+    return (
+      <div className="space-y-6">
+        <Link
+          to="/library"
+          className="inline-flex items-center gap-1.5 text-xs text-ink-dim hover:text-ink"
+        >
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
+          Library
+        </Link>
+        <EmptyState
+          icon={Trophy}
+          title="This game is not in your cached library"
+          description="Refresh your library first, then open the game again."
+        />
+      </div>
+    );
+  }
+
+  const list = achievements.data ?? [];
+  const unlocked = list.filter((achievement) => achievement.isUnlocked).length;
+  const total = detail.achievementTotal ?? list.length;
+  const notRead = detail.schemaSyncedAt === null && list.length === 0;
 
   return (
-    <Screen
-      eyebrow="Discover"
-      title="Game Details"
-      description="One game: artwork and metadata, achievement completion, playtime, and the entry point to its achievement explorer."
-    >
-      <div className="flex items-center gap-2">
-        <Badge tone="neutral">AppID</Badge>
-        <span className="font-mono text-xs text-ink-dim">{appid ?? "unknown"}</span>
-      </div>
-      <PlannedNotice
-        milestone="M2 · data in M4"
-        detail="Hero artwork, completion ring, remaining achievements and a per-game session history. This route is reachable from the library once that exists."
-      />
-    </Screen>
+    <div className="space-y-7">
+      <Link
+        to="/library"
+        className="inline-flex items-center gap-1.5 text-xs text-ink-dim hover:text-ink"
+      >
+        <ArrowLeft className="size-3.5" aria-hidden="true" />
+        Library
+      </Link>
+
+      <section className="relative overflow-hidden rounded-[var(--radius-card)] border border-line">
+        <img
+          src={detail.headerUrl}
+          alt=""
+          className="h-44 w-full object-cover opacity-60"
+          loading="lazy"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-surface-0 via-surface-0/70 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 p-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="truncate text-[24px] leading-tight font-semibold tracking-tight text-ink">
+                {detail.name}
+              </h1>
+              <p className="mt-1 text-xs text-ink-dim">
+                {formatPlaytime(detail.playtimeMinutes)} · last played{" "}
+                {detail.lastPlayedAt ? formatDate(detail.lastPlayedAt) : "never"} · AppID{" "}
+                <span className="font-mono">{detail.appid}</span>
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => sync.mutate()}
+              disabled={sync.isPending}
+              className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-line-strong bg-surface-0/60 px-3 py-2 text-xs text-ink backdrop-blur transition-colors hover:bg-surface-2 disabled:opacity-60"
+            >
+              {sync.isPending ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <RefreshCw className="size-3.5" aria-hidden="true" />
+              )}
+              {sync.isPending ? "Reading from Steam…" : "Refresh achievements"}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/70 p-4">
+          <p className="text-[10px] tracking-[0.14em] text-ink-faint uppercase">Completion</p>
+          <p className="tabular mt-1.5 text-2xl font-semibold text-ink">
+            {formatPercent(detail.completionPercent)}
+          </p>
+          <CompletionBar percent={detail.completionPercent} className="mt-3" />
+        </div>
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/70 p-4">
+          <p className="text-[10px] tracking-[0.14em] text-ink-faint uppercase">Achievements</p>
+          <p className="tabular mt-1.5 text-2xl font-semibold text-ink">
+            {formatCount(unlocked)}
+            <span className="text-sm text-ink-faint"> / {formatCount(total)}</span>
+          </p>
+          <p className="mt-2 text-[11px] text-ink-faint">
+            {list.length > 0
+              ? "Unlock state from Steam"
+              : "Read once to see unlock state"}
+          </p>
+        </div>
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/70 p-4">
+          <p className="text-[10px] tracking-[0.14em] text-ink-faint uppercase">Last synced</p>
+          <p className="mt-1.5 text-sm text-ink">
+            {detail.achievementsSyncedAt
+              ? formatDate(detail.achievementsSyncedAt)
+              : detail.schemaSyncedAt
+                ? formatDate(detail.schemaSyncedAt)
+                : "never"}
+          </p>
+          <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
+            Achievements are read on demand and cached locally.
+          </p>
+        </div>
+      </section>
+
+      {sync.error ? <ErrorPanel message={describeError(sync.error)} /> : null}
+
+      {privacyNote ? (
+        <div className="rounded-[var(--radius-card)] border border-manual/30 bg-manual/10 px-4 py-3.5">
+          <p className="text-sm text-manual">Unlock state unavailable</p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-dim">{privacyNote}</p>
+        </div>
+      ) : null}
+
+      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/50 px-4">
+        {notRead ? (
+          <div className="py-10 text-center">
+            <p className="text-sm text-ink">Achievements have not been read yet</p>
+            <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-ink-dim">
+              Seikai only reads a game's achievement list when you ask it to, to respect your Steam
+              API quota.
+            </p>
+            <button
+              type="button"
+              onClick={() => sync.mutate()}
+              disabled={sync.isPending}
+              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-bright disabled:opacity-60"
+            >
+              <RefreshCw className="size-3.5" aria-hidden="true" />
+              Read achievements
+            </button>
+          </div>
+        ) : list.length === 0 ? (
+          <div className="py-10 text-center">
+            <p className="text-sm text-ink">No achievements</p>
+            <p className="mt-1.5 text-xs text-ink-dim">
+              Steam reports no achievement definitions for this game.
+            </p>
+          </div>
+        ) : (
+          <AchievementList achievements={list} />
+        )}
+      </section>
+    </div>
   );
 }

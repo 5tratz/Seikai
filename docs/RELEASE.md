@@ -75,7 +75,10 @@ Do not ask users to bypass SmartScreen in documentation; sign instead.
 
 ## Status
 
-At M1 the installer ships the shell only: navigation, design system, local database and the runtime
-diagnostics card. Screens are labelled "Not built yet". A build becomes worth sharing when M4 lands
-(real Steam library and achievements); it becomes safe to share widely when M10 adds signing,
-updates and the privacy policy.
+0.2.0 ships a working companion for **discovery and completion review**: connect with your own Steam
+Web API key, browse your library with playtime and completion, open a game's achievements with
+rarity and unlock state, and see dashboard totals and recent unlocks. Screens for live tracking,
+statistics, wishlist and history are labelled "Not built yet".
+
+Worth sharing with friends now. For a wide public release, wait for code signing (M10) and the
+tracking milestones (M5–M8).

@@ -60,21 +60,27 @@ Therefore Seikai's progress model is:
 
 An achievement with no declared source is shown as *no counter available* — never as 0 %.
 
-## Privacy behaviour
+## Privacy behaviour (verified against the live API, December 2026)
 
-Achievement and library data depend on the user's Steam privacy settings ("Game details"). When those
-are private or friends-only, endpoints fail rather than returning partial data. Two observed failure
-shapes:
+Achievement and library data depend on the user's Steam privacy settings ("Game details"). The
+observed failure shapes are specific and must each map to a different UI state:
 
-- `GetPlayerAchievements` returns a payload whose `playerstats` object carries an `error` string
-  instead of `achievements` (for example "Profile is not public").
-- `GetOwnedGames` returns an **empty `response` object** (no `game_count`), which must be treated as
-  "not readable", not "owns no games".
+| Condition | HTTP | Body |
+|---|---|---|
+| Private game details, achievements | **403** | `{"playerstats":{"error":"Profile is not public","success":false}}` |
+| Private library | **200** | `{"response":{}}` — no `game_count` key at all |
+| Game without stats | **400** | `{}` |
+| Rejected API key | **403** | plain text, no `playerstats` object |
+| Rate limited | **429** | — |
 
-Documented versus observed: the error strings and empty-object behaviour are widely observed
-community knowledge, not stated on Valve's pages. The integration must handle both without crashing
-and without misreporting them as zero. Exact strings will be captured from real responses in M4 and
-recorded here.
+Because a rejected key and a private profile both return 403, the client distinguishes them by
+payload: a JSON `playerstats.error` means privacy, its absence means the key was refused.
+
+`GetOwnedGames` returning an empty object is **not** an empty library. Seikai models `game_count` as
+optional so "not visible" and "owns nothing" can never be confused.
+
+These shapes were captured from live requests; exact strings for other privacy configurations will be
+added here as they are observed.
 
 ## Images
 

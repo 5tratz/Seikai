@@ -3,22 +3,39 @@
 A Windows-first desktop companion for Steam achievements: explore your library, understand exactly
 what remains, plan completion, and track progress — **only** where a real data source supports it.
 
-> **Status: M1 — project foundation.** The application shell, navigation, local database and build
-> pipeline exist. No Steam account is linked yet and no Steam data is shown. Each milestone is
-> reviewed before the next one starts; see [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md).
+> **Status: 0.2.0 — real Steam data.** Seikai now reads your actual Steam library, achievements,
+> unlock state and global rarity. Live progress tracking, notifications and the overlay come in
+> M5–M8. Each milestone is reviewed before the next one starts; see
+> [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ---
 
 ## What this is (and is not)
 
-- **It is** an achievement companion: library browsing, achievement definitions, rarity, completion
-  planning, pinned goals, sessions, history and manual counters.
+- **It is** an achievement companion: your library, achievement definitions, rarity, completion
+  percentages, unlock history, and a clear view of what remains.
 - **It is not** an achievement viewer with invented progress. The Steam Web API exposes unlock
-  state, definitions and global rarity, but **no per-achievement incremental counters**. Seikai
-  therefore labels every progress value with its source, and shows nothing where no source exists.
+  state, definitions and global rarity, but **no per-achievement incremental counters**. Seikai shows
+  a completion number only for games whose achievement list it has actually read, and labels unlock
+  state as Steam-verified.
 
 Read [the architecture](docs/TECHNICAL_ARCHITECTURE.md) before touching data flow, and
 [the Steam integration notes](docs/STEAM_INTEGRATION.md) before adding any API call.
+
+---
+
+## Using Seikai
+
+1. Launch the app. It asks for two things:
+   - your **Steam profile** (URL, custom name, or 17-digit SteamID64),
+   - your own **Steam Web API key** from <https://steamcommunity.com/dev/apikey> (free; any domain
+     name works, e.g. `localhost`).
+2. Set Steam → Profile → Edit Profile → Privacy Settings → **Game details: Public**. Without it Valve
+   returns no library and Seikai will say so rather than pretending your library is empty.
+3. Seikai verifies the key with Valve, stores it in **Windows Credential Manager**, imports your
+   library, and opens the dashboard.
+
+No account is created, nothing is uploaded, and no server is involved.
 
 ---
 
@@ -99,8 +116,11 @@ Everything is stored on this machine, in the Tauri app-data directory
 (`%APPDATA%\app.seikai.companion\seikai.db` on Windows). The Dashboard's **Local runtime** card
 reports the live path, schema version and journal mode.
 
-- No account data, library, or progress leaves the machine except to Steam itself.
-- `.env.local` (API key, session secret) is git-ignored and must never be committed or shipped.
+- Your Steam API key lives in **Windows Credential Manager**, not in SQLite, not in a file, not in a
+  log. Disconnecting removes it.
+- No account data, library, or progress leaves the machine except to Valve's API.
+- `.env.local` (used only by the developer scripts and the ignored live tests) is git-ignored and
+  must never be committed or shipped.
 
 ---
 

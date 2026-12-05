@@ -1,6 +1,6 @@
 [package]
 name = "seikai"
-version = "0.1.0"
+version = "0.2.0"
 description = "Seikai — a Steam achievement companion for discovery, planning and live progress tracking"
 authors = ["Ryan M"]
 edition = "2024"
@@ -15,6 +15,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
 [dependencies]
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
@@ -23,6 +26,13 @@ rusqlite = { version = "0.43", features = ["bundled"] }
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Steam Web API over TLS. rustls keeps the client independent of the system
+# certificate stack, which also makes it testable in restricted environments.
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+# Windows Credential Manager (DPAPI-backed) for the user's own Steam API key.
+keyring = "4"
 
 [profile.release]
 codegen-units = 1

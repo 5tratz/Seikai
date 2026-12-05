@@ -10,11 +10,18 @@ pub struct Migration {
     pub sql: &'static str,
 }
 
-pub const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    description: "initial schema: identity, catalogue, player state, tracking, history",
-    sql: include_str!("../../migrations/0001_init.sql"),
-}];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        description: "initial schema: identity, catalogue, player state, tracking, history",
+        sql: include_str!("../../migrations/0001_init.sql"),
+    },
+    Migration {
+        version: 2,
+        description: "store the Steam avatar as an absolute URL",
+        sql: include_str!("../../migrations/0002_account_avatar_url.sql"),
+    },
+];
 
 /// Schema version an up-to-date database reports in `PRAGMA user_version`.
 pub const fn latest_version() -> i64 {
