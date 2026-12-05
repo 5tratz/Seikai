@@ -164,10 +164,14 @@ running build reports against the newest published tag, so any `v0.0.2` or later
   "Achievement Companion by 5tratz", so Explorer's tooltip reads Seikai, then that line, then the
   target.
 
-### Added
+### Fixed
 
-- **Back to top.** Long pages - a game with hundreds of achievements especially - get a floating arrow
-  that appears once you are past the first screen and scrolls back up smoothly.
+- **Notifications are back at the bottom right.** The back-to-top arrow moved to the middle of the
+  right edge instead, so the two no longer compete for the corner.
+- **Missing achievement icons look intentional.** Steam's CDN genuinely has no file for some assets -
+  one Euro Truck Simulator 2 example, `bus_job_satisfaction`, returns 404 from every Steam host,
+  including the URL its own community page uses. Those tiles now show a trophy glyph instead of an
+  empty box, and `http://` icon URLs are upgraded to `https://` so the webview will load them.
 - **Achievement name repair for delisted games.** Steam reports delisted titles as
   "ValveTestApp<id>" or omits the name entirely. Those rows are now repaired from the store API, both
   after a library refresh and in the background at startup. A sync also no longer overwrites a good

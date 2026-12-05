@@ -1,4 +1,4 @@
-//! Typed read/write access to the local cache.
+﻿//! Typed read/write access to the local cache.
 //!
 //! Everything here is plain SQL against the schema in `migrations/`. The Steam
 //! client writes through these functions; the frontend only ever reads DTOs.
@@ -70,7 +70,12 @@ pub(crate) fn icon_url(appid: i64, value: Option<&str>) -> Option<String> {
         return None;
     }
 
-    if value.starts_with("https://") || value.starts_with("http://") {
+    if let Some(rest) = value.strip_prefix("http://") {
+        // The webview blocks insecure images, so upgrade rather than lose the icon.
+        return Some(format!("https://{rest}"));
+    }
+
+    if value.starts_with("https://") {
         return Some(value.to_string());
     }
 

@@ -38,7 +38,7 @@ export function BackToTop() {
       }}
       title="Back to top"
       aria-label="Back to top"
-      className="fixed right-5 bottom-5 z-50 flex size-10 items-center justify-center rounded-full border border-line-strong bg-surface-1/90 text-ink shadow-[0_10px_28px_rgba(0,0,0,0.45)] backdrop-blur transition-colors hover:border-accent/50 hover:bg-surface-2"
+      className="fixed top-1/2 right-4 z-50 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-line-strong bg-surface-1/90 text-ink shadow-[0_10px_28px_rgba(0,0,0,0.45)] backdrop-blur transition-colors hover:border-accent/50 hover:bg-surface-2"
     >
       <ArrowUp className="size-4" aria-hidden="true" />
     </button>

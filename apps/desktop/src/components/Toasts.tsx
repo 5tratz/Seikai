@@ -22,7 +22,7 @@ export function Toasts() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed right-4 bottom-20 z-[60] flex w-[330px] flex-col gap-2"
+      className="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-[330px] flex-col gap-2"
     >
       {toasts.map((toast) => {
         const tone = TONE_STYLES[toast.tone];

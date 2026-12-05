@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { cn } from "../lib/cn";
 
@@ -10,6 +10,8 @@ export interface SafeImageProps {
   className?: string;
   /** Rendered instead of the image when every source fails. */
   fallbackClassName?: string;
+  /** Shown inside the placeholder tile, so a missing asset still looks deliberate. */
+  fallbackContent?: ReactNode;
 }
 
 /**
@@ -25,6 +27,7 @@ export function SafeImage({
   alt = "",
   className,
   fallbackClassName,
+  fallbackContent,
 }: SafeImageProps) {
   const sources = [src, fallbackSrc].filter((value): value is string => Boolean(value));
 
@@ -42,8 +45,14 @@ export function SafeImage({
     return (
       <div
         aria-hidden="true"
-        className={cn("border border-line bg-surface-3", className, fallbackClassName)}
-      />
+        className={cn(
+          "flex items-center justify-center border border-line bg-surface-3",
+          className,
+          fallbackClassName,
+        )}
+      >
+        {fallbackContent}
+      </div>
     );
   }
 

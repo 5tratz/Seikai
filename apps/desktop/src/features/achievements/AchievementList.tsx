@@ -1,4 +1,4 @@
-import { Pin, PinOff } from "lucide-react";
+import { Pin, PinOff, Trophy } from "lucide-react";
 
 import { cn } from "../../lib/cn";
 import { formatDateTime, RARITY_LABEL } from "../../lib/format";
@@ -58,6 +58,7 @@ export function AchievementRow({
           locked && "grayscale",
         )}
         fallbackClassName={cn("rounded-lg", rarityClass)}
+        fallbackContent={<Trophy className="size-5 text-ink-faint" aria-hidden="true" />}
       />
 
       <div className="min-w-0 flex-1">
