@@ -164,8 +164,14 @@ running build reports against the newest published tag, so any `v0.0.2` or later
   "Achievement Companion by 5tratz", so Explorer's tooltip reads Seikai, then that line, then the
   target.
 
-### Changed
+### Added
 
+- **Back to top.** Long pages - a game with hundreds of achievements especially - get a floating arrow
+  that appears once you are past the first screen and scrolls back up smoothly.
+- **Achievement name repair for delisted games.** Steam reports delisted titles as
+  "ValveTestApp<id>" or omits the name entirely. Those rows are now repaired from the store API, both
+  after a library refresh and in the background at startup. A sync also no longer overwrites a good
+  name with a blank one, which is what made names vanish until the next refresh.
 - **Refreshing achievements now confirms itself.** A toast reports "Achievements refreshed" with the
   unlocked count and how many were new; a private profile produces a warning instead of an error, and
   a failure explains why. The automatic import that follows a game launch also raises a toast.

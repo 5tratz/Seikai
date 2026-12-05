@@ -202,6 +202,42 @@ impl SteamClient {
             ))),
         }
     }
+
+    /// Looks up a game's store title.
+    ///
+    /// Delisted games often carry the placeholder name "ValveTestApp<id>" in the
+    /// owned-games response, while the store endpoint still knows the real title.
+    /// This endpoint needs no API key and does not count against the Web API quota.
+    pub async fn store_app_name(&self, appid: i64) -> Result<Option<String>, SteamError> {
+        let url = Url::parse(&format!(
+            "https://store.steampowered.com/api/appdetails?appids={appid}&cc=us&l=english"
+        ))
+        .map_err(|error| SteamError::Decode(error.to_string()))?;
+
+        let response = self
+            .http
+            .get(url)
+            .send()
+            .await
+            .map_err(|error| SteamError::Network(error.to_string()))?;
+
+        if !response.status().is_success() {
+            return Ok(None);
+        }
+
+        let body: serde_json::Value = response
+            .json()
+            .await
+            .map_err(|error| SteamError::Decode(error.to_string()))?;
+
+        Ok(body
+            .get(appid.to_string())
+            .and_then(|entry| entry.get("data"))
+            .and_then(|data| data.get("name"))
+            .and_then(|name| name.as_str())
+            .map(|name| name.trim().to_string())
+            .filter(|name| !name.is_empty()))
+    }
 }
 
 fn playerstats_error(body: &str) -> Option<String> {
@@ -219,5 +255,18 @@ fn classify(message: &str) -> SteamError {
         SteamError::NoStats
     } else {
         SteamError::ProfileNotPublic(message.to_string())
+    }
+}
+
+#[cfg(test)]
+mod name_tests {
+    use crate::repo::is_placeholder_name;
+
+    #[test]
+    fn detects_steam_placeholders() {
+        assert!(is_placeholder_name("ValveTestApp34220"));
+        assert!(is_placeholder_name("   "));
+        assert!(!is_placeholder_name("Football Manager 2024"));
+        assert!(!is_placeholder_name("App 2252570"));
     }
 }

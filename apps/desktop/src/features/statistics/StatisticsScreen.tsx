@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+﻿import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { BarChart3, CalendarDays, Flame, Trophy, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -10,7 +10,7 @@ import {
   formatCount,
   formatDuration,
   formatPercent,
-  formatPlaytime,
+  formatPlaytimeHours,
   localDay,
   parseLocalDay,
   todayLocalDay,
@@ -327,7 +327,7 @@ export function StatisticsScreen() {
                     />
                   </div>
                   <span className="tabular w-16 shrink-0 text-right text-[10px] text-ink-faint">
-                    {formatPlaytime(game.minutes)}
+                    {formatPlaytimeHours(game.minutes)}
                   </span>
                 </li>
               ))}

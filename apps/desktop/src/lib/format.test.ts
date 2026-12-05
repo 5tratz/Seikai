@@ -101,7 +101,7 @@ describe("formatDateTime", () => {
 describe("formatPlaytimeHours", () => {
   it("shows exact hours with one decimal", () => {
     expect(formatPlaytimeHours(6_336)).toBe("105.6 hours");
-    expect(formatPlaytimeHours(0)).toBe("0.0 hours");
+    expect(formatPlaytimeHours(0)).toBe("Never played");
     expect(formatPlaytimeHours(139_620)).toBe("2,327.0 hours");
   });
 });

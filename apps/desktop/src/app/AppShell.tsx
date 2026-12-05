@@ -1,5 +1,6 @@
 import { Outlet } from "react-router-dom";
 
+import { BackToTop } from "../components/BackToTop";
 import { UpdateBanner } from "../components/UpdateBanner";
 import { useTrackingEvents } from "../hooks/useTrackingEvents";
 import { Sidebar } from "./Sidebar";
@@ -19,6 +20,7 @@ export function AppShell() {
             <Outlet />
           </div>
         </main>
+        <BackToTop />
       </div>
     </div>
   );

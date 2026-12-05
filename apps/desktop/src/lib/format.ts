@@ -128,7 +128,11 @@ export function formatDateTime(unixSeconds: number | null): string {
 }
 /** "105.6 hours" - the game page shows exact playtime, not a rounded label. */
 export function formatPlaytimeHours(minutes: number): string {
-  const hours = Math.max(0, minutes) / 60;
+  if (minutes <= 0) {
+    return "Never played";
+  }
+
+  const hours = minutes / 60;
   const text = new Intl.NumberFormat("en-GB", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,

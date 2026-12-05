@@ -144,11 +144,53 @@ pub async fn sync_library_with(
     let games = repo::replace_library(db, account.id, &owned.games)?;
     repo::touch_account_sync(db, account.id)?;
 
+    // Delisted games come back as "ValveTestApp<id>" or with no name at all.
+    // The store endpoint still knows them, so fill those in after an import.
+    if let Err(error) = repair_game_names(db, client, 80).await {
+        tracing::warn!(%error, "game name repair failed");
+    }
+
     tracing::info!(games, "library synced");
     Ok(LibrarySync {
         games,
         synced_at: repo::now_unix(),
     })
+}
+
+/// Replaces placeholder or missing game names with the store title.
+///
+/// Only rows that need it are queried, and the store endpoint is not billed
+/// against the Web API quota, so this is cheap after the first repair.
+pub async fn repair_game_names(
+    db: &Database,
+    client: &SteamClient,
+    limit: usize,
+) -> Result<usize, AppError> {
+    let stale = repo::games_needing_name_repair(db, limit)?;
+    let mut repaired = 0;
+
+    for appid in stale {
+        match client.store_app_name(appid).await {
+            Ok(Some(name)) if !repo::is_placeholder_name(&name) => {
+                repo::set_game_name(db, appid, &name)?;
+                repaired += 1;
+                tracing::info!(appid, %name, "repaired a placeholder game name");
+            }
+            Ok(_) => {}
+            Err(error) => tracing::debug!(%error, appid, "store name lookup failed"),
+        }
+
+        tokio::time::sleep(std::time::Duration::from_millis(120)).await;
+    }
+
+    Ok(repaired)
+}
+
+/// Repairs names from the cache at startup, so existing libraries heal without a
+/// full refresh. Does nothing when no account is linked.
+pub async fn repair_cached_names(db: &Database) -> Result<usize, AppError> {
+    let client = SteamClient::new(require_key()?)?;
+    repair_game_names(db, &client, 60).await
 }
 
 /// Reads only the player's unlock state. Used by the tracking loop, which must

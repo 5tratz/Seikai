@@ -87,6 +87,25 @@ pub fn run() {
             tracking::spawn(app.handle().clone());
             commands::overlay::restore(app.handle());
 
+            // Heal placeholder names left by an earlier sync, in the background.
+            {
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    let state = handle.state::<AppState>();
+                    let linked = repo::active_account(&state.db).ok().flatten().is_some();
+
+                    if !linked {
+                        return;
+                    }
+
+                    match sync::repair_cached_names(&state.db).await {
+                        Ok(0) => {}
+                        Ok(repaired) => tracing::info!(repaired, "game names repaired"),
+                        Err(error) => tracing::debug!(%error, "startup name repair skipped"),
+                    }
+                });
+            }
+
             // Restore the overlay hotkey; a failure here is not fatal.
             {
                 let state = app.state::<AppState>();

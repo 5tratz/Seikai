@@ -1,8 +1,8 @@
-import { Link } from "react-router-dom";
+﻿import { Link } from "react-router-dom";
 
 import { CompletionBar } from "../../components/CompletionBar";
 import { SafeImage } from "../../components/SafeImage";
-import { formatPlaytime, formatPercent, formatRelative } from "../../lib/format";
+import { formatPlaytimeHours, formatPercent, formatRelative } from "../../lib/format";
 import type { LibraryGame } from "../../types/steam";
 
 export function GameCard({ game }: { game: LibraryGame }) {
@@ -25,7 +25,7 @@ export function GameCard({ game }: { game: LibraryGame }) {
             {game.name}
           </p>
           <p className="mt-0.5 truncate text-[11px] text-ink-faint">
-            {formatPlaytime(game.playtimeMinutes)} · {formatRelative(game.lastPlayedAt)}
+            {formatPlaytimeHours(game.playtimeMinutes)} · {formatRelative(game.lastPlayedAt)}
           </p>
         </div>
 

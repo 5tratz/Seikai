@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+﻿import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
@@ -8,7 +8,7 @@ import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
 import { SafeImage } from "../../components/SafeImage";
 import { useAccount } from "../../hooks/useAccount";
-import { formatCount, formatDate, formatPercent, formatPlaytime } from "../../lib/format";
+import { formatCount, formatDate, formatPercent, formatPlaytimeHours } from "../../lib/format";
 import { describeError } from "../../services/system";
 import { getDashboard } from "../../services/steam";
 
@@ -87,7 +87,7 @@ export function DashboardScreen() {
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[13px] text-ink">{game.name}</p>
                           <p className="text-[11px] text-ink-faint">
-                            {formatPlaytime(game.playtimeMinutes)}
+                            {formatPlaytimeHours(game.playtimeMinutes)}
                             {game.lastPlayedAt ? ` · ${formatDate(game.lastPlayedAt)}` : ""}
                           </p>
                         </div>

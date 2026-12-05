@@ -23,6 +23,41 @@ pub fn now_unix() -> i64 {
         .unwrap_or(0)
 }
 
+/// A name Steam uses when it has no real title, e.g. "ValveTestApp34220".
+pub fn is_placeholder_name(name: &str) -> bool {
+    let trimmed = name.trim();
+    trimmed.is_empty() || trimmed.starts_with("ValveTestApp")
+}
+
+/// Games whose stored name is missing or a Steam placeholder, oldest first.
+///
+/// The store API still knows delisted games, so these can usually be repaired.
+pub fn games_needing_name_repair(db: &Database, limit: usize) -> Result<Vec<i64>, AppError> {
+    db.read(|conn| {
+        let mut statement = conn.prepare(
+            "SELECT appid FROM game
+             WHERE TRIM(COALESCE(name, '')) = ''
+                OR name LIKE 'ValveTestApp%'
+                OR name = 'App ' || appid
+             ORDER BY appid
+             LIMIT ?1",
+        )?;
+
+        let rows = statement.query_map(params![limit as i64], |row| row.get::<_, i64>(0))?;
+        rows.collect()
+    })
+}
+
+pub fn set_game_name(db: &Database, appid: i64, name: &str) -> Result<(), AppError> {
+    db.write(|conn| {
+        conn.execute(
+            "UPDATE game SET name = ?2 WHERE appid = ?1",
+            params![appid, name],
+        )?;
+        Ok(())
+    })
+}
+
 /// Builds an achievement icon URL.
 ///
 /// Steam's schema is inconsistent: most games return a bare hash, but some (Arma 3
@@ -242,16 +277,22 @@ pub fn replace_library(
         let tx = conn.transaction()?;
 
         for game in games {
-            let name = game
-                .name
-                .clone()
-                .unwrap_or_else(|| format!("App {}", game.appid));
+            // Steam omits the name for some delisted games. An empty string keeps
+            // whatever we already stored, and the repair pass fills a new row.
+            let name = game.name.clone().unwrap_or_default();
 
             tx.execute(
                 "INSERT INTO game (appid, name, icon_hash, logo_hash, has_achievements)
                  VALUES (?1, ?2, ?3, ?4, ?5)
                  ON CONFLICT (appid) DO UPDATE SET
-                    name       = excluded.name,
+                    -- Never replace a real name with a blank or a Steam placeholder.
+                    name = CASE
+                        WHEN TRIM(COALESCE(excluded.name, '')) = '' THEN game.name
+                        WHEN excluded.name LIKE 'ValveTestApp%'
+                             AND game.name NOT LIKE 'ValveTestApp%'
+                             AND TRIM(COALESCE(game.name, '')) <> '' THEN game.name
+                        ELSE excluded.name
+                    END,
                     icon_hash  = COALESCE(excluded.icon_hash, game.icon_hash),
                     logo_hash  = COALESCE(excluded.logo_hash, game.logo_hash),
                     has_achievements = MAX(game.has_achievements, excluded.has_achievements)",

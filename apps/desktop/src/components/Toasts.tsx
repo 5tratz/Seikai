@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Info, Sparkles, X } from "lucide-react";
+﻿import { AlertTriangle, CheckCircle2, Info, Sparkles, X } from "lucide-react";
 
 import { cn } from "../lib/cn";
 import { useToastStore, type ToastTone } from "../stores/toasts";
@@ -13,7 +13,7 @@ const TONE_STYLES: Record<ToastTone, { border: string; icon: string; Icon: typeo
 /** Transient messages, bottom right, above everything else. */
 export function Toasts() {
   const toasts = useToastStore((state) => state.toasts);
-  const dismiss = useToastStore((state) => state.dismiss);
+  const beginDismiss = useToastStore((state) => state.beginDismiss);
 
   if (toasts.length === 0) {
     return null;
@@ -22,7 +22,7 @@ export function Toasts() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-[330px] flex-col gap-2"
+      className="pointer-events-none fixed right-4 bottom-20 z-[60] flex w-[330px] flex-col gap-2"
     >
       {toasts.map((toast) => {
         const tone = TONE_STYLES[toast.tone];
@@ -33,7 +33,8 @@ export function Toasts() {
             key={toast.id}
             role="status"
             className={cn(
-              "toast-in pointer-events-auto flex items-start gap-2.5 rounded-xl border bg-surface-1/95 p-3 shadow-[0_16px_40px_rgba(0,0,0,0.5)] backdrop-blur",
+              "pointer-events-auto flex items-start gap-2.5 rounded-xl border bg-surface-1/95 p-3 shadow-[0_16px_40px_rgba(0,0,0,0.5)] backdrop-blur will-change-transform",
+              toast.leaving ? "toast-out" : "toast-in",
               tone.border,
             )}
           >
@@ -48,7 +49,7 @@ export function Toasts() {
 
             <button
               type="button"
-              onClick={() => dismiss(toast.id)}
+              onClick={() => beginDismiss(toast.id)}
               aria-label="Dismiss notification"
               className="rounded p-1 text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink"
             >
