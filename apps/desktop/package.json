@@ -1,7 +1,7 @@
 {
   "name": "@seikai/desktop",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.0.2",
   "type": "module",
   "description": "Seikai desktop client (React + Tauri).",
   "scripts": {

@@ -1,6 +1,6 @@
 [package]
 name = "seikai"
-version = "0.0.1"
+version = "0.0.2"
 description = "Seikai - a Steam achievement companion for discovery, planning and live progress tracking"
 authors = ["Ryan M"]
 edition = "2024"

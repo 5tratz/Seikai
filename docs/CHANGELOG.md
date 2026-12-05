@@ -1,194 +1,88 @@
-﻿# Changelog
+# Changelog
 
 All notable changes are recorded here. Versions follow [SemVer](https://semver.org/); the app is
 pre-1.0 until M10 completes.
 
-## [0.0.1] - versioning reset and UI polish - 2026-12-05
-
-**Versioning reset.** The application version is now `0.0.1` and is bumped by the owner when they
-decide to release. Releases before this entry (0.1.0 through 0.8.0) are development history from the
-initial build-out and are not part of the public numbering. The update check compares whatever the
-running build reports against the newest published tag, so any `v0.0.2` or later will be offered.
+## [0.0.2] - achievement experience and correctness - 2026-12-06
 
 ### Added
 
-- **A confirmation for every change.** Toggling a setting, switching theme, accent, language or
-  density, saving the API key, the overlay hotkey or transparency, pinning an achievement, editing the
-  backlog, exporting data and disconnecting the account now all raise a toast stating what happened.
-  Failures raise an error toast with the reason.
-- **"Open in Steam"** on the profile page, which opens the linked Steam profile in the default
-  browser. The URL comes from the stored account record and is checked to be a Steam Community
-  address before it is opened.
-- **A real light theme, "Daylight"**, and lighter Midnight and Aurora palettes. The two dark themes
-  were raised several steps so the app no longer reads as near-black; AMOLED stays true black on
-  purpose.
-- **Store page button** on a game page, beside Backlog and Refresh. The URL is built in Rust from a
-  validated app id, so the webview cannot pass an arbitrary address.
-- **Achievements are grouped.** The list now reads as two sections, Locked and Unlocked, each with a
-  count, instead of one mixed column. Filters still apply inside the groups, and a group disappears
-  when nothing matches it. Covered by unit tests.
-- **Outcome notifications for the update check.** Pressing "Check for updates" now raises a toast
-  that states the result: up to date with the running version, a newer release available, no published
-  release yet, or GitHub unreachable. Toasts are transient, dismissible and queue bottom right.
-- **Overlay options.** Transparency from 25 to 95 percent, a configurable global hotkey to show and
-  hide it (default `Ctrl+Shift+O`), and a redesigned panel that shows up to six pinned achievements
-  in one column with their progress. The window is larger so six rows fit without scrolling.
-- **Aurora is the default theme** for new installations; an existing choice is preserved.
-- **Appearance settings**: three themes (Midnight, Aurora, AMOLED true-black), six accent colours,
-  comfortable or compact density, and toggles for glass surfaces, background artwork and reduced
-  motion. Preferences persist and are applied before first paint to avoid a flash.
-- **Crash and error logging**, which was previously missing. Logs are written to
-  `%APPDATA%\app.seikai.companion\logs` on a daily rolling file: native errors, a panic hook that
-  records the message, location and a forced backtrace, frontend errors, unhandled promise
-  rejections, and render failures caught by an error boundary. Settings gains a Diagnostics section
-  that shows the log directory, opens it in Explorer and links to the issue tracker.
-- **One logo everywhere.** The `.exe`, installer, taskbar and tray icon are now generated from the
-  same geometry as the in-app `LogoMark`, so the window and the executable no longer disagree.
-- **Statistics rebuilt around activity.** A range switcher (this week, 30 days, this year, all time),
-  four KPI tiles (playtime, games played, achievements unlocked, perfect games), a play-activity area
-  chart, a streak panel (current and longest run of consecutive days), mastery tiers from Bronze to
-  Diamond, and a 13-week activity heatmap with intensity levels. Everything is derived from sessions
-  Seikai recorded and lists it has read, and the screen says so rather than implying pre-install
-  history.
-- **Collapsible sidebar** with a circular chevron handle on its edge, persisted between launches.
-  Collapsed, it shows icons only with tooltips.
-- **Settings section navigator.** A vertical list on the left highlights the section in view and
-  scrolls to it when clicked.
-- **GitHub Actions CI**: type-check, frontend tests, frontend build, rustfmt, clippy with warnings as
-  errors, and Rust tests on `windows-latest`.
-- **Localization layer.** Typed dictionaries (`src/i18n/locales/en.ts`), a `useT()` hook and a
-  persisted language preference with a selector in Settings. English is the only language for now;
-  adding another is one file plus a registry entry, and a missing key is a compile error rather than
-  a runtime blank. Shell strings (navigation, header, update banner, language section) are already
-  translated through it; screen copy migrates the same way.
-- **Local clock in the header**, updating every 15 seconds and formatted with the system locale, with
-  the full date on hover.
-- **Modern status capsule** in the header: soft gradient fill, a glowing state dot, and it becomes a
-  button that opens Settings. While a game is tracked it shows the game name with a pulsing dot.
-- **A real select control.** Native `<select>` popups are drawn by Windows and cannot be themed, so
-  the library's sort menu and the tracking interval menu now use a styled listbox with keyboard
-  support (arrows, Enter, Escape), a check mark on the current option and a soft shadow.
-- **Reduced motion support**: when the OS asks for reduced motion, transitions and animations become
-  instant.
+- **Latest achievement card.** The game page row now reads Completion, Achievements, Last synced and
+  Latest achievement, left to right, with the newest unlock shown as icon, name and time.
+- **Steam Hunters and SteamDB buttons** on the game page, opening
+  `steamhunters.com/apps/<id>/achievements` and `steamdb.info/app/<id>/stats/`. Both addresses are
+  built in Rust from a validated app id, so the webview cannot pass an arbitrary URL.
+- **Rarity borders** on achievement icons: gold for ultra rare, violet for very rare, blue for rare,
+  green for uncommon, with a slow glow on the top tiers.
+- **Rarity as a sentence.** Each row reads `0.8%` with "of players have this achievement" beneath it,
+  plus a coloured rarity pill.
+- **Steam-style unlock timestamps**: "Unlocked Nov 27, 2026, 3:33 AM" instead of a bare date.
+- **Automatic achievement import when a game starts.** A game opened for the first time is imported in
+  the background; lists older than a week are refreshed so newly added or retired achievements appear.
+  The open page updates itself when that finishes.
+- **Refresh notifications.** Manual and automatic refreshes raise a toast with the unlocked count and
+  how many were new; a private profile produces a warning, a failure explains why.
+- **Delisted games are repaired.** Steam reports them as "ValveTestApp<id>" or omits the name; those
+  rows are resolved from the store API after a library refresh and in the background at startup.
+- **Tooltips everywhere.** Every game action, and pin/unpin, has a tooltip and an accessible label.
+- **Faster, animated notifications.** 4.2 seconds on screen, a spring-in and a slide-out, capped at
+  four on screen.
 
 ### Changed
 
-- **Game page header reads better.** Playtime is shown with a thousands separator and sits in
-  metadata pills with the last-played date and app id, instead of one dotted line of raw text.
-- **Wishlist is now Backlog.** The screen, navigation entry and game-page button were renamed to
-  describe what it does: games you mean to finish. The database table keeps its original name, so no
-  migration is needed.
-- **Overlay shows the objective, not just the name.** Each row now carries the achievement
-  description, and shows three achievements because that is the readable maximum at this size. The
-  window shrank to 330x236.
-- **History merges repeated sessions.** Playing one game three times in a day is a single entry with
-  the total time and "across 3 sessions", instead of three identical rows.
-- **Statistics no longer jumps when the range changes.** The previous range stays on screen until the
-  new one arrives, and the chart area has a fixed height.
-- **The repository owner is named in one place.** The frontend reads it from `src/config/project.ts`
-  and the backend builds its URL allow-list from the existing constant, so no user name is scattered
-  through the UI. The "validated against" line in Settings comes from the linked account, not from
-  configuration, and updates if a different profile is linked.
-- **Game artwork fits its box.** The game page now uses Steam's wide `library_hero.jpg` with a
-  matching aspect ratio and falls back to `header.jpg`, and wishlist cards use a fixed 460:215 box,
-  so neither is stretched or cropped oddly.
-- **Activity heatmap is a clean rectangle**: 182 days divided into 26 equal columns with no ragged
-  calendar edge, and its card no longer changes height when the range changes.
-- **Connection pill redesigned** in the header: a soft two-line capsule with a slowly breathing
-  indicator that is green and labelled Connected while the database answers, red and Offline when it
-  does not, and neutral while first connecting. It still opens Settings.
-- **Activity heatmap fills its card.** The grid now spans the full width with square cells and covers
-  six months, labelled as such instead of "last 91 days".
-- **Window opens at 1385x940.**
-- **Mock and placeholder content removed.** The unused `PlannedNotice` component and the "Demo data"
-  provenance variant are gone, and the "Still to come" settings section was deleted at the owner's
-  request - the app no longer advertises unfinished work inside the interface.
-- **Icons actually reach the binaries.** `build.rs` now declares the icon directory as a rebuild
-  input, so changing branding re-embeds the resource instead of leaving a stale icon in the
-  executable. The NSIS installer also gets the app icon via `installerIcon`.
-- **Settings layout fixed.** The page header now lives inside the content column, so the section list
-  starts level with the first card and no longer jumps when it becomes sticky. Appearance is the
-  first section.
-- **Local runtime diagnostics moved from the Dashboard to Settings**, under the app settings it
-  belongs to. The Dashboard is now purely about your games.
-- **Dashboard layout**: Recently played and Recent unlocks sit side by side in two equal columns.
-- The library refresh overlay is a proper dialog (`role="dialog"`, `aria-modal`) rather than a status
-  region, so assistive technology announces it correctly.
-
-### Fixed
-
-- **The overlay shows the running game's pins**, not every pinned achievement across the library.
-  With no session it falls back to the full list.
-- **Command wiring is enforced by a test.** A new frontend test reads every source file and every
-  `invoke("name")`, then requires a matching entry in the Rust handler list, so a renamed command can
-  no longer fail only at runtime. All 48 commands, the tracking events and the i18n keys were audited
-  manually as well.
-- **Themes no longer carry a permanent violet wash.** The ambient gradient behind the content was
-  tinted by the accent colour, so every theme looked faintly purple. Each theme now defines its own
-  glow (cool blue for Aurora, none for AMOLED), independent of accent.
-- **The library count and "tracking since" read as proper stats.** Both were bare grey text; they are
-  now compact cards with an icon, a large figure and a label, and the date is formatted rather than
-  raw ISO.
-- **Statistics days now use the local calendar.** Session rows are bucketed by SQLite's `localtime`,
-  but the chart and heatmap were generating day keys in UTC, which shifted a day for anyone east or
-  west of UTC. Both now use local dates.
-- **The heatmap no longer empties with a short range.** It was fed by the range-filtered query, so
-  selecting "This week" blanked eleven twelfths of a six-month grid. It now loads its own six months.
-- **Playtime above 100 hours is readable**: `2,327 h` instead of `2327.0 h`, in both the Rust history
-  formatter and the interface.
-- **A bad overlay hotkey no longer disables the good one.** The new combination is parsed before the
-  old registration is removed.
-- **Settings reflects hotkey changes made while it is open**, via the overlay event.
-
-### Fixed
-
-- **Achievement icons no longer blank for many games.** Steam's schema returns a bare hash for most
-  titles but a complete `https://` URL for some (Arma 3 among them). The URL builder wrapped the
-  absolute URL as if it were a hash, producing a 404 and an empty tile. Absolute URLs now pass through.
-- **Achievements import automatically when a game starts.** The tracker now checks the cached list on
-  session start: missing lists are imported, and lists older than a week are refreshed, so newly added
-  or retired achievements appear without pressing anything. The game page refreshes itself when that
-  background sync finishes.
-- **Rarity is readable at a glance.** Achievement icons carry a rarity-coloured border - gold for ultra
-  rare, violet for very rare, blue for rare, green for uncommon - with a slow glow on the top tiers.
-- **Rarity now reads as a sentence**: `0.8%` with "of players have this achievement" underneath.
-- **Unlock time includes the time of day**, in Steam's shape: "Unlocked Nov 27, 2026, 3:33 AM".
-- **The "Steam verified" badge is gone from earned achievements**; the unlock timestamp says it.
-- **Group headings read "Locked Achievements" and "Earned Achievements".**
-- **Playtime is exact on the game page**: "Playtime: 105.6 hours" instead of "106 h".
-- **The game page shows the latest achievement** - icon, name and unlock time - in its own card.
-- **Steam Hunters and SteamDB buttons** sit beside Store page and Backlog, opening
-  `steamhunters.com/apps/<id>/achievements` and `steamdb.info/app/<id>/stats/`. Both addresses are
-  built in Rust from a validated app id.
-- **The installed shortcut explains itself.** An NSIS hook recreates the shortcut with the comment
-  "Achievement Companion by 5tratz", so Explorer's tooltip reads Seikai, then that line, then the
-  target.
-
-### Fixed
-
-- **Notifications are back at the bottom right.** The back-to-top arrow moved to the middle of the
-  right edge instead, so the two no longer compete for the corner.
-- **Missing achievement icons look intentional.** Steam's CDN genuinely has no file for some assets -
-  one Euro Truck Simulator 2 example, `bus_job_satisfaction`, returns 404 from every Steam host,
-  including the URL its own community page uses. Those tiles now show a trophy glyph instead of an
-  empty box, and `http://` icon URLs are upgraded to `https://` so the webview will load them.
-- **Achievement name repair for delisted games.** Steam reports delisted titles as
-  "ValveTestApp<id>" or omits the name entirely. Those rows are now repaired from the store API, both
-  after a library refresh and in the background at startup. A sync also no longer overwrites a good
-  name with a blank one, which is what made names vanish until the next refresh.
-- **Refreshing achievements now confirms itself.** A toast reports "Achievements refreshed" with the
-  unlocked count and how many were new; a private profile produces a warning instead of an error, and
-  a failure explains why. The automatic import that follows a game launch also raises a toast.
-- **The four game-page stats sit in one row**, left to right: Completion, Achievements, Last synced,
-  Latest achievement. The latest-achievement card was above the row before.
 - **Game actions are icons.** Store page keeps its label; Steam Hunters, SteamDB, Add to backlog and
-  Refresh achievements are square icon buttons with tooltips and accessible labels.
-- **Achievement rows are tidier.** Bigger icons (48px), and the right side is now a fixed-width
-  column: percentage and a rarity pill on one line, then "of players have this achievement", then the
-  unlock time - instead of four loose right-aligned lines.
-- **Midnight is the default theme again** at the owner's request; an existing choice is preserved.
-- **The header clock was removed** at the owner's request, and the sidebar now shows the version in
-  small type under the tagline.
+  Refresh achievements are square buttons with tooltips.
+- **Achievement rows are tidier.** 48px icons and a fixed-width right column: percentage and rarity
+  pill on one line, then the sentence, then the unlock time.
+- **Headings read "Locked Achievements" and "Earned Achievements".**
+- **Exact playtime everywhere**: "105.6 hours" instead of "106 h" or "2327 h", on the game page,
+  library cards, dashboard and statistics.
+- **Midnight is the default theme**; the header clock was removed and the sidebar shows the version.
+
+### Fixed
+
+- **Achievement icons blank for many games.** Steam's schema returns a full `https://` URL for some
+  titles and a bare hash for others; the full URL was being wrapped as a hash, producing a 404.
+  Absolute URLs now pass through, `http://` is upgraded to `https://`, and the alternate icon variant
+  is tried before the tile gives up. Icons Steam has genuinely deleted now show a trophy glyph instead
+  of an empty square.
+- **Game names disappearing after a library refresh.** An empty or placeholder name from Steam no
+  longer overwrites a stored one.
+- **Statistics used UTC day keys** while sessions are bucketed by local date; both now use the local
+  calendar.
+- **The heatmap emptied on short ranges** because it was fed by the range-filtered query; it now loads
+  its own six months.
+- **The overlay showed pins from every game** rather than the running one.
+- **A bad overlay hotkey unregistered the working one** before validating the new one.
+- **Command wiring is enforced by a test**: every `invoke("name")` must have a Rust handler.
+- **CI failed on a duplicate pnpm version**; the workflow now reads it from `packageManager`.
+
+### Removed
+
+- The back-to-top button, after testing showed it competed with notifications.
+- The "Steam verified" badge on earned achievements; the unlock timestamp carries that information.
+
+## [0.0.1] - first public release - 2026-12-05
+
+First published build. Versioning restarts at `0.0.1`; the earlier 0.1.0 through 0.8.0 entries below
+are development history from the initial build-out.
+
+### Highlights
+
+- Steam library, achievement definitions, unlock state and global rarity, read with your own Web API
+  key and cached locally.
+- Live tracking: detects the running game, records sessions, refreshes unlock state and can notify on
+  unlocks.
+- Hunting list with manual counters and notes for objectives Steam cannot read.
+- Statistics from recorded sessions: playtime, completion, rare unlocks, activity heatmap and streaks.
+- Compact, click-through overlay with configurable opacity and a global hotkey.
+- Appearance system: Midnight, Aurora, AMOLED and Daylight themes, six accents, density and motion.
+- Every change raises a notification; update checks report their outcome.
+- Crash and error logging to a daily file, with a Diagnostics section in Settings.
+- Local-first by design: the API key lives in Windows Credential Manager, never in the database, logs
+  or installer.
+- Installer and portable executable, MIT licensed, with CI covering type-check, tests, rustfmt and
+  clippy on Windows.
 
 ## [0.8.0] - header redesign, data export - 2026-12-05
 
