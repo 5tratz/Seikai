@@ -54,16 +54,16 @@ const SECTIONS = [
 
 const THEMES: { id: ThemeId; label: string; hint: string; preview: string }[] = [
   {
-    id: "aurora",
-    label: "Aurora",
-    hint: "Cool slate surfaces, default",
-    preview: "bg-gradient-to-br from-[#20365a] via-[#16233a] to-[#0e1828]",
-  },
-  {
     id: "midnight",
     label: "Midnight",
-    hint: "Neutral charcoal",
+    hint: "Neutral charcoal, default",
     preview: "bg-gradient-to-br from-[#2b2b3a] via-[#1c1c26] to-[#121218]",
+  },
+  {
+    id: "aurora",
+    label: "Aurora",
+    hint: "Cooler slate surfaces",
+    preview: "bg-gradient-to-br from-[#20365a] via-[#16233a] to-[#0e1828]",
   },
   {
     id: "daylight",

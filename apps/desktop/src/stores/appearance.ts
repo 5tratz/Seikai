@@ -1,4 +1,4 @@
-import { create } from "zustand";
+﻿import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 export type ThemeId = "midnight" | "aurora" | "daylight" | "amoled";
@@ -23,7 +23,7 @@ export interface AppearanceState {
 export const useAppearanceStore = create<AppearanceState>()(
   persist(
     (set) => ({
-      theme: "aurora",
+      theme: "midnight",
       accent: "violet",
       density: "comfortable",
       glass: true,
