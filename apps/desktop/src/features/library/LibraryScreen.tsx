@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
+import { Select } from "../../components/ui/select";
 import { formatCount } from "../../lib/format";
 import { describeError } from "../../services/system";
 import { getLibrary, syncLibrary } from "../../services/steam";
@@ -70,18 +71,13 @@ export function LibraryScreen() {
       description="Everything Seikai can read from your Steam profile. Completion appears once a game's achievement list has been read; until then it is shown as unknown, never as zero."
     >
       <div className="flex flex-wrap items-center gap-2.5">
-        <select
+        <Select
           value={sort}
-          onChange={(event) => setSort(event.target.value as LibrarySort)}
-          aria-label="Sort by"
-          className="rounded-lg border border-line bg-surface-1 px-3 py-2 text-xs text-ink focus:border-accent/60 focus:outline-none"
-        >
-          {SORTS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          options={SORTS.map((option) => ({ value: option.value, label: option.label }))}
+          onChange={(next) => setSort(next as LibrarySort)}
+          ariaLabel="Sort by"
+          className="w-[168px]"
+        />
 
         <button
           type="button"
@@ -185,8 +181,9 @@ export function LibraryScreen() {
 
       {sync.isPending ? (
         <div
-          role="status"
-          aria-live="polite"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reading your library"
           className="fixed inset-0 z-50 flex items-center justify-center bg-surface-0/80 backdrop-blur-sm"
         >
           <div className="w-[400px] rounded-[var(--radius-card)] border border-line bg-surface-1 p-6 text-center shadow-2xl">

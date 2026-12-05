@@ -11,7 +11,6 @@ import { useAccount } from "../../hooks/useAccount";
 import { formatCount, formatDate, formatPercent, formatPlaytime } from "../../lib/format";
 import { describeError } from "../../services/system";
 import { getDashboard } from "../../services/steam";
-import { SystemStatusCard } from "./SystemStatusCard";
 
 export function DashboardScreen() {
   const account = useAccount();
@@ -53,9 +52,8 @@ export function DashboardScreen() {
         />
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-        <div className="space-y-5">
-          <Card>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>Recently played</CardTitle>
@@ -147,9 +145,6 @@ export function DashboardScreen() {
               )}
             </CardContent>
           </Card>
-        </div>
-
-        <SystemStatusCard />
       </div>
     </Screen>
   );

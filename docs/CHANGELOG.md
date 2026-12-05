@@ -3,6 +3,29 @@
 All notable changes are recorded here. Versions follow [SemVer](https://semver.org/); the app is
 pre-1.0 until M10 completes.
 
+## [0.0.1] - versioning reset and UI polish - 2026-12-05
+
+**Versioning reset.** The application version is now `0.0.1` and is bumped by the owner when they
+decide to release. Releases before this entry (0.1.0 through 0.8.0) are development history from the
+initial build-out and are not part of the public numbering. The update check compares whatever the
+running build reports against the newest published tag, so any `v0.0.2` or later will be offered.
+
+### Added
+
+- **A real select control.** Native `<select>` popups are drawn by Windows and cannot be themed, so
+  the library's sort menu and the tracking interval menu now use a styled listbox with keyboard
+  support (arrows, Enter, Escape), a check mark on the current option and a soft shadow.
+- **Reduced motion support**: when the OS asks for reduced motion, transitions and animations become
+  instant.
+
+### Changed
+
+- **Local runtime diagnostics moved from the Dashboard to Settings**, under the app settings it
+  belongs to. The Dashboard is now purely about your games.
+- **Dashboard layout**: Recently played and Recent unlocks sit side by side in two equal columns.
+- The library refresh overlay is a proper dialog (`role="dialog"`, `aria-modal`) rather than a status
+  region, so assistive technology announces it correctly.
+
 ## [0.8.0] - header redesign, data export - 2026-12-05
 
 ### Changed

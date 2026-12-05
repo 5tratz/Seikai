@@ -1,6 +1,6 @@
 {
   "name": "seikai",
-  "version": "0.8.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Seikai - a Windows-first Steam achievement companion for discovery, planning and live progress tracking.",
   "packageManager": "pnpm@10.33.0",

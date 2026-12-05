@@ -8,6 +8,7 @@ import { Badge } from "../../components/ui/badge";
 import { Toggle } from "../../components/ui/toggle";
 import { UPDATE_KEY } from "../../components/UpdateBanner";
 import { useAccount } from "../../hooks/useAccount";
+import { SystemStatusCard } from "../dashboard/SystemStatusCard";
 import { describeError, getAppInfo } from "../../services/system";
 import { linkAccount, syncLibrary } from "../../services/steam";
 import { getTrackingState, setNotifyUnlocks, setTrackingEnabled } from "../../services/app";
@@ -288,11 +289,12 @@ export function SettingsScreen() {
       <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/40 p-5">
         <h2 className="text-sm font-medium text-ink">Still to come</h2>
         <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-dim">
-          <li>Data export and a larger retention policy - M9</li>
           <li>Light theme and accessibility audit - M9</li>
           <li>Code signing and automatic install of updates - M10</li>
         </ul>
       </section>
+
+      <SystemStatusCard />
     </Screen>
   );
 }

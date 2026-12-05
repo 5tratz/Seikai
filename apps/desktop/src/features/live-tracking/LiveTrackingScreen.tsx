@@ -4,6 +4,7 @@ import { Activity, Clock, Gamepad2 } from "lucide-react";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
+import { Select } from "../../components/ui/select";
 import { Badge } from "../../components/ui/badge";
 import { Toggle } from "../../components/ui/toggle";
 import { formatDate, formatPlaytime, formatRelative } from "../../lib/format";
@@ -154,19 +155,17 @@ export function LiveTrackingScreen() {
                 One Steam request per interval, only while a game runs.
               </p>
             </div>
-            <select
-              value={state?.pollSeconds ?? 120}
-              disabled={!state || update.isPending}
-              onChange={(event) => update.mutate(() => setPollSeconds(Number(event.target.value)))}
-              aria-label="Unlock refresh interval"
-              className="rounded-lg border border-line bg-surface-1 px-2.5 py-1.5 text-[11px] text-ink focus:border-accent/60 focus:outline-none"
-            >
-              {POLL_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <Select
+              value={String(state?.pollSeconds ?? 120)}
+              options={POLL_OPTIONS.map((option) => ({
+                value: String(option.value),
+                label: option.label,
+              }))}
+              onChange={(next) => update.mutate(() => setPollSeconds(Number(next)))}
+              ariaLabel="Unlock refresh interval"
+              align="end"
+              className="w-[148px]"
+            />
           </div>
         </div>
       </section>
