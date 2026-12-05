@@ -3,12 +3,22 @@
 A Windows-first desktop companion for Steam achievements: explore your library, understand exactly
 what remains, plan completion, and track progress - **only** where a real data source supports it.
 
-> **Status: 0.7.0 - built-in header, live tracking, hunting, statistics, overlay, first game adapter
-> and update reminders.** Seikai reads your Steam library, achievements, unlock state and rarity,
-> watches the game Steam is running, records sessions, notifies you when an achievement unlocks,
-> shows a compact overlay, reads **Stardew Valley's own save file** for real incremental progress,
-> and checks GitHub for a newer release on launch. See
+> **Status: 0.0.1 - first public build.** Seikai reads your Steam library, achievements, unlock
+> state and rarity, watches the game Steam is running, records sessions, notifies you on unlocks,
+> shows a compact overlay with a global hotkey, reads **Stardew Valley's own save file** for real
+> incremental progress, and checks GitHub for a newer release on launch. See
 > [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md).
+
+---
+
+## Download
+
+The installer and the portable executable are on the
+[releases page](https://github.com/5tratz/Seikai/releases). The build is **unsigned**, so Windows
+SmartScreen asks for confirmation: choose **More info**, then **Run anyway**. It needs the WebView2
+runtime, which ships with current Windows 10 and 11.
+
+Checksums for every asset are published with the release and in `release/SHA256SUMS.txt`.
 
 ---
 
