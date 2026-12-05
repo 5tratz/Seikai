@@ -26,6 +26,8 @@ rusqlite = { version = "0.43", features = ["bundled"] }
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# Daily-rolling log files, so a crash leaves evidence behind.
+tracing-appender = "0.2"
 
 # Steam Web API over TLS. rustls keeps the client independent of the system
 # certificate stack, which also makes it testable in restricted environments.

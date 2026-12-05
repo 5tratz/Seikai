@@ -12,6 +12,16 @@ running build reports against the newest published tag, so any `v0.0.2` or later
 
 ### Added
 
+- **Appearance settings**: three themes (Midnight, Aurora, AMOLED true-black), six accent colours,
+  comfortable or compact density, and toggles for glass surfaces, background artwork and reduced
+  motion. Preferences persist and are applied before first paint to avoid a flash.
+- **Crash and error logging**, which was previously missing. Logs are written to
+  `%APPDATA%\app.seikai.companion\logs` on a daily rolling file: native errors, a panic hook that
+  records the message, location and a forced backtrace, frontend errors, unhandled promise
+  rejections, and render failures caught by an error boundary. Settings gains a Diagnostics section
+  that shows the log directory, opens it in Explorer and links to the issue tracker.
+- **One logo everywhere.** The `.exe`, installer, taskbar and tray icon are now generated from the
+  same geometry as the in-app `LogoMark`, so the window and the executable no longer disagree.
 - **Statistics rebuilt around activity.** A range switcher (this week, 30 days, this year, all time),
   four KPI tiles (playtime, games played, achievements unlocked, perfect games), a play-activity area
   chart, a streak panel (current and longest run of consecutive days), mastery tiers from Bronze to
@@ -41,6 +51,9 @@ running build reports against the newest published tag, so any `v0.0.2` or later
 
 ### Changed
 
+- **Settings layout fixed.** The page header now lives inside the content column, so the section list
+  starts level with the first card and no longer jumps when it becomes sticky. Appearance is the
+  first section.
 - **Local runtime diagnostics moved from the Dashboard to Settings**, under the app settings it
   belongs to. The Dashboard is now purely about your games.
 - **Dashboard layout**: Recently played and Recent unlocks sit side by side in two equal columns.

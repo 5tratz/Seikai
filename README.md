@@ -120,6 +120,8 @@ reports the live path, schema version and journal mode.
 
 - Your Steam API key lives in **Windows Credential Manager**, not in SQLite, not in a file, not in a
   log. Disconnecting removes it.
+- Logs are written to `%APPDATA%\app.seikai.companion\logs` on a daily rolling file. They stay on
+  this machine and can be opened from Settings, Diagnostics.
 - No account data, library, or progress leaves the machine except to Valve's API.
 - `.env.local` (used only by the developer scripts and the ignored live tests) is git-ignored and
   must never be committed or shipped.

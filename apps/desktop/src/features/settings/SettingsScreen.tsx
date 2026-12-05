@@ -1,9 +1,8 @@
-import { KeyRound, Loader2, RefreshCw, Save } from "lucide-react";
+import { Check, KeyRound, Loader2, RefreshCw, Save } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { ErrorPanel } from "../../components/ErrorPanel";
-import { Screen } from "../../components/Screen";
 import { Badge } from "../../components/ui/badge";
 import { Toggle } from "../../components/ui/toggle";
 import { UPDATE_KEY } from "../../components/UpdateBanner";
@@ -12,6 +11,11 @@ import { useAccount } from "../../hooks/useAccount";
 import { LOCALES, type Locale } from "../../i18n";
 import { useT } from "../../i18n/useT";
 import { useLocaleStore } from "../../stores/locale";
+import {
+  useAppearanceStore,
+  type AccentId,
+  type ThemeId,
+} from "../../stores/appearance";
 import { SystemStatusCard } from "../dashboard/SystemStatusCard";
 import { describeError, getAppInfo } from "../../services/system";
 import { linkAccount, syncLibrary } from "../../services/steam";
@@ -23,16 +27,49 @@ import {
   setAutostart,
 } from "../../services/update";
 import { exportData, revealExport } from "../../services/data";
+import { getLogInfo, openLogFolder } from "../../services/diagnostics";
 import { cn } from "../../lib/cn";
 
 const SECTIONS = [
+  { id: "appearance", label: "Appearance" },
   { id: "connection", label: "Steam connection" },
   { id: "tracking", label: "Live tracking" },
   { id: "language", label: "Language" },
   { id: "updates", label: "Updates" },
   { id: "data", label: "Your data" },
+  { id: "diagnostics", label: "Diagnostics" },
   { id: "roadmap", label: "Still to come" },
   { id: "runtime", label: "Local runtime" },
+];
+
+const THEMES: { id: ThemeId; label: string; hint: string; preview: string }[] = [
+  {
+    id: "midnight",
+    label: "Midnight",
+    hint: "Deep charcoal with a soft glow",
+    preview: "bg-gradient-to-br from-[#1b1430] via-[#12121a] to-[#0a0a0f]",
+  },
+  {
+    id: "aurora",
+    label: "Aurora",
+    hint: "Cooler, slightly lighter surfaces",
+    preview: "bg-gradient-to-br from-[#13233d] via-[#0c1220] to-[#070b12]",
+  },
+  {
+    id: "amoled",
+    label: "AMOLED",
+    hint: "True black for late-night play",
+    preview: "bg-gradient-to-br from-[#101014] via-[#050506] to-[#000000]",
+  },
+];
+
+const ACCENTS: { id: AccentId; label: string; swatch: string }[] = [
+  { id: "violet", label: "Violet", swatch: "#8b5cf6" },
+  { id: "magenta", label: "Magenta", swatch: "#ec4899" },
+  { id: "ocean", label: "Ocean", swatch: "#0ea5e9" },
+  { id: "mint", label: "Mint", swatch: "#10b981" },
+  { id: "ember", label: "Ember", swatch: "#f97316" },
+  { id: "gold", label: "Gold", swatch: "#d4a017" },
 ];
 
 export function SettingsScreen() {
@@ -126,6 +163,23 @@ export function SettingsScreen() {
     mutationFn: (path: string) => revealExport(path),
   });
 
+  const logInfo = useQuery({ queryKey: ["log-info"], queryFn: getLogInfo, staleTime: 30_000 });
+
+  const openLogs = useMutation({ mutationFn: openLogFolder });
+
+  const theme = useAppearanceStore((state) => state.theme);
+  const setTheme = useAppearanceStore((state) => state.setTheme);
+  const accent = useAppearanceStore((state) => state.accent);
+  const setAccent = useAppearanceStore((state) => state.setAccent);
+  const density = useAppearanceStore((state) => state.density);
+  const setDensity = useAppearanceStore((state) => state.setDensity);
+  const glass = useAppearanceStore((state) => state.glass);
+  const setGlass = useAppearanceStore((state) => state.setGlass);
+  const backdrop = useAppearanceStore((state) => state.backdrop);
+  const setBackdrop = useAppearanceStore((state) => state.setBackdrop);
+  const reduceMotion = useAppearanceStore((state) => state.reduceMotion);
+  const setReduceMotion = useAppearanceStore((state) => state.setReduceMotion);
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!apiKey.trim() || !identifier) return;
@@ -134,38 +188,181 @@ export function SettingsScreen() {
   }
 
   return (
-    <Screen
-      eyebrow="System"
-      title="Settings"
-      description="Connection details, tracking behaviour and local data. Pick a section on the left to jump to it."
-    >
-      <div className="grid gap-8 lg:grid-cols-[190px_minmax(0,1fr)]">
-        <nav aria-label="Settings sections" className="hidden lg:block">
-          <ul className="sticky top-2 space-y-0.5 border-l border-line pl-3">
-            {SECTIONS.map((section) => {
-              const isActive = active === section.id;
-              return (
-                <li key={section.id}>
+    <div className="grid gap-8 lg:grid-cols-[190px_minmax(0,1fr)]">
+      <nav aria-label="Settings sections" className="hidden lg:block">
+        <ul className="sticky top-0 space-y-0.5 border-l border-line pt-1 pl-3">
+          {SECTIONS.map((section) => {
+            const isActive = active === section.id;
+            return (
+              <li key={section.id}>
+                <button
+                  type="button"
+                  onClick={() => scrollTo(section.id)}
+                  aria-current={isActive ? "true" : undefined}
+                  className={cn(
+                    "relative -ml-3 block w-full rounded-r-md border-l-2 py-1.5 pr-2 pl-3 text-left text-[12px] transition-colors",
+                    isActive
+                      ? "border-accent bg-accent-soft/40 font-medium text-ink"
+                      : "border-transparent text-ink-dim hover:bg-surface-2/60 hover:text-ink",
+                  )}
+                >
+                  {section.label}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <div className="min-w-0 space-y-4">
+        <header className="space-y-2">
+          <p className="text-[11px] font-semibold tracking-[0.2em] text-accent uppercase">System</p>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-ink">
+            Settings
+          </h1>
+          <p className="max-w-3xl text-sm leading-relaxed text-ink-dim">
+            Connection details, tracking behaviour and local data. Pick a section on the left to jump
+            to it.
+          </p>
+        </header>
+
+        <div className="space-y-4">
+          <section
+            id="appearance"
+            className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-medium text-ink">Appearance</h2>
+              <span className="rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-[10px] text-accent-bright">
+                Applies instantly
+              </span>
+            </div>
+            <p className="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-ink-dim">
+              Themes, accent colour and surface effects. Stored locally with the rest of your
+              preferences.
+            </p>
+
+            <p className="mt-4 text-[10px] font-semibold tracking-[0.14em] text-ink-faint uppercase">
+              Theme
+            </p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+              {THEMES.map((option) => {
+                const selected = theme === option.id;
+                return (
                   <button
+                    key={option.id}
                     type="button"
-                    onClick={() => scrollTo(section.id)}
-                    aria-current={isActive ? "true" : undefined}
+                    onClick={() => setTheme(option.id)}
+                    aria-pressed={selected}
                     className={cn(
-                      "relative -ml-3 block w-full rounded-r-md border-l-2 py-1.5 pl-3 pr-2 text-left text-[12px] transition-colors",
-                      isActive
-                        ? "border-accent bg-accent-soft/40 font-medium text-ink"
-                        : "border-transparent text-ink-dim hover:bg-surface-2/60 hover:text-ink",
+                      "rounded-lg border p-2 text-left transition-colors",
+                      selected
+                        ? "border-accent/50 bg-accent-soft/30"
+                        : "border-line hover:bg-surface-2/60",
                     )}
                   >
-                    {section.label}
+                    <div className={cn("h-14 rounded-md border border-line", option.preview)} />
+                    <div className="mt-2 flex items-center gap-1.5">
+                      <p className="text-[12px] font-medium text-ink">{option.label}</p>
+                      {selected ? (
+                        <Check className="size-3 text-accent-bright" aria-hidden="true" />
+                      ) : null}
+                    </div>
+                    <p className="mt-0.5 text-[10px] leading-relaxed text-ink-faint">
+                      {option.hint}
+                    </p>
                   </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+                );
+              })}
+            </div>
 
-        <div className="min-w-0 space-y-4">
+            <p className="mt-5 text-[10px] font-semibold tracking-[0.14em] text-ink-faint uppercase">
+              Accent colour
+            </p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+              {ACCENTS.map((option) => {
+                const selected = accent === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => setAccent(option.id)}
+                    aria-pressed={selected}
+                    className={cn(
+                      "flex items-center gap-2 rounded-lg border px-3 py-2 text-[12px] transition-colors",
+                      selected
+                        ? "border-accent/50 bg-accent-soft/30 text-ink"
+                        : "border-line text-ink-dim hover:bg-surface-2/60 hover:text-ink",
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="size-3.5 rounded-full ring-2 ring-white/10"
+                      style={{ backgroundColor: option.swatch }}
+                    />
+                    <span className="flex-1 text-left">{option.label}</span>
+                    {selected ? (
+                      <Check className="size-3.5 text-accent-bright" aria-hidden="true" />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="mt-5 text-[10px] font-semibold tracking-[0.14em] text-ink-faint uppercase">
+              Interface
+            </p>
+            <div className="mt-1 divide-y divide-line">
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <div>
+                  <p className="text-[13px] text-ink">Density</p>
+                  <p className="mt-0.5 text-[11px] text-ink-faint">
+                    Comfortable gives cards more breathing room.
+                  </p>
+                </div>
+                <div className="flex shrink-0 rounded-lg border border-line p-0.5">
+                  {(["comfortable", "compact"] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setDensity(option)}
+                      aria-pressed={density === option}
+                      className={cn(
+                        "rounded-md px-2.5 py-1 text-[11px] capitalize transition-colors",
+                        density === option
+                          ? "bg-surface-3 text-ink"
+                          : "text-ink-dim hover:text-ink",
+                      )}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <Toggle
+                label="Glass surfaces"
+                description="Frosted panels and translucent cards."
+                checked={glass}
+                onChange={setGlass}
+              />
+
+              <Toggle
+                label="Background artwork"
+                description="Show the atmospheric glow behind content."
+                checked={backdrop}
+                onChange={setBackdrop}
+              />
+
+              <Toggle
+                label="Reduce motion"
+                description="Tone down transitions and animations."
+                checked={reduceMotion}
+                onChange={setReduceMotion}
+              />
+            </div>
+          </section>
+
           <section
             id="connection"
             className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5"
@@ -391,6 +588,50 @@ export function SettingsScreen() {
       </section>
 
           <section
+            id="diagnostics"
+            className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5"
+          >
+            <h2 className="text-sm font-medium text-ink">Diagnostics</h2>
+            <p className="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-ink-dim">
+              Native errors, crashes and frontend failures are written to a daily log file. Nothing
+              is uploaded; the files stay on this machine unless you choose to share them.
+            </p>
+
+            <div className="mt-3 rounded-lg border border-line bg-surface-0/60 p-2.5">
+              <p
+                className="truncate font-mono text-[10px] text-ink-faint"
+                title={logInfo.data?.directory}
+              >
+                {logInfo.data?.directory ?? "..."}
+              </p>
+              <p className="mt-1 text-[10px] text-ink-faint">
+                {logInfo.data
+                  ? `${logInfo.data.files.length} log file(s)`
+                  : "No log files yet"}
+              </p>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openLogs.mutate()}
+                disabled={openLogs.isPending}
+                className="rounded-lg border border-line-strong px-3 py-1.5 text-[11px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
+              >
+                Open log folder
+              </button>
+              <button
+                type="button"
+                onClick={() => openRelease.mutate("https://github.com/5tratz/Seikai/issues/new")}
+                disabled={openRelease.isPending}
+                className="rounded-lg border border-line px-3 py-1.5 text-[11px] text-ink-dim transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-50"
+              >
+                Report an issue
+              </button>
+            </div>
+          </section>
+
+          <section
             id="roadmap"
             className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/40 p-5"
           >
@@ -406,6 +647,6 @@ export function SettingsScreen() {
           </div>
         </div>
       </div>
-    </Screen>
+    </div>
   );
 }

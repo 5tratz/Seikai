@@ -22,10 +22,13 @@ use std::fs;
 
 use tauri::Manager;
 use tracing_subscriber::EnvFilter;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
 
 use crate::state::AppState;
 
 pub fn run() {
+    install_panic_hook();
     init_tracing();
 
     tauri::Builder::default()
@@ -83,6 +86,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::system::app_info,
             commands::system::database_health,
+            commands::system::log_frontend_error,
+            commands::system::get_log_info,
+            commands::system::open_log_folder,
             commands::steam::get_account,
             commands::steam::link_account,
             commands::steam::unlink_account,
@@ -126,14 +132,82 @@ pub fn run() {
         .expect("failed to start the Seikai desktop runtime");
 }
 
-/// Logging is opt-in through `RUST_LOG`; the default keeps the console quiet
-/// in development and avoids writing log files before the user asks for them.
+/// Log files live beside the database so users can find them in one place.
+pub(crate) fn log_directory() -> std::path::PathBuf {
+    let base = std::env::var_os("APPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+
+    base.join("app.seikai.companion").join("logs")
+}
+
+/// Logging goes to stderr and to a daily-rolling file. `RUST_LOG` can raise the
+/// level while debugging; the default keeps normal runs quiet.
 fn init_tracing() {
+    let directory = log_directory();
+    let _ = fs::create_dir_all(&directory);
+
     let filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("seikai_lib=info,warn"));
 
-    let _ = tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_target(false)
+    let file_appender = tracing_appender::rolling::daily(&directory, "seikai.log");
+    let (file_writer, guard) = tracing_appender::non_blocking(file_appender);
+
+    // The guard flushes on drop; the process owns it for its whole lifetime.
+    std::mem::forget(guard);
+
+    let _ = tracing_subscriber::registry()
+        .with(filter)
+        .with(
+            tracing_subscriber::fmt::layer()
+                .with_target(false)
+                .with_ansi(false)
+                .with_writer(file_writer),
+        )
+        .with(
+            tracing_subscriber::fmt::layer()
+                .with_target(false)
+                .with_writer(std::io::stderr),
+        )
         .try_init();
+
+    tracing::info!(
+        version = update::current_version(),
+        log_dir = %directory.display(),
+        "Seikai starting"
+    );
+}
+
+/// A panic is a crash: write it, with a backtrace, before the process unwinds.
+fn install_panic_hook() {
+    std::panic::set_hook(Box::new(|info| {
+        let message = info
+            .payload()
+            .downcast_ref::<&str>()
+            .map(|value| (*value).to_string())
+            .or_else(|| info.payload().downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "unknown panic".to_string());
+
+        let location = info
+            .location()
+            .map(|location| {
+                format!(
+                    "{}:{}:{}",
+                    location.file(),
+                    location.line(),
+                    location.column()
+                )
+            })
+            .unwrap_or_else(|| "unknown location".to_string());
+
+        let backtrace = std::backtrace::Backtrace::force_capture();
+
+        tracing::error!(
+            target: "seikai::panic",
+            location = %location,
+            "panic: {message}\n{backtrace}"
+        );
+
+        eprintln!("Seikai crashed at {location}: {message}");
+    }));
 }

@@ -19,6 +19,7 @@ import { StatisticsScreen } from "../features/statistics/StatisticsScreen";
 import { WishlistScreen } from "../features/wishlist/WishlistScreen";
 import { queryClient } from "../lib/queryClient";
 import { describeError, isTauriRuntime } from "../services/system";
+import { AppearanceEffects } from "./AppearanceEffects";
 import { AppShell } from "./AppShell";
 
 function Splash({ message }: { message?: string }) {
@@ -81,6 +82,7 @@ function OnboardingRoute() {
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <AppearanceEffects />
       <HashRouter>
         <Routes>
           {/* The overlay window loads this route in its own webview. */}

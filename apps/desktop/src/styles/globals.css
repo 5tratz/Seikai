@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
    Seikai design tokens - dark-first, restrained violet accent.
@@ -99,10 +99,10 @@
 }
 
 @layer utilities {
-  /* Ambient light behind the content area; deliberately subtle. */
+  /* Ambient light behind the content area; follows the chosen accent. */
   .app-backdrop {
     background-image:
-      radial-gradient(900px 480px at 12% -8%, rgba(139, 92, 246, 0.1), transparent 62%),
+      radial-gradient(900px 480px at 12% -8%, var(--color-accent-soft), transparent 62%),
       radial-gradient(720px 420px at 100% 0%, rgba(59, 130, 246, 0.06), transparent 58%);
   }
 
@@ -115,4 +115,90 @@
     content-visibility: auto;
     contain-intrinsic-size: auto 78px;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Appearance: themes, accent colours, density and surface toggles.
+   The settings screen writes data attributes on <html>; these rules react.
+   --------------------------------------------------------------------------- */
+
+html[data-theme="aurora"] {
+  --color-surface-0: #070b12;
+  --color-surface-1: #0c1220;
+  --color-surface-2: #121b2c;
+  --color-surface-3: #1a2538;
+  --color-line: rgba(255, 255, 255, 0.08);
+  --color-line-strong: rgba(255, 255, 255, 0.15);
+  --color-ink: #eef4ff;
+  --color-ink-dim: #a3b3ca;
+  --color-ink-faint: #67788f;
+}
+
+html[data-theme="amoled"] {
+  --color-surface-0: #000000;
+  --color-surface-1: #050506;
+  --color-surface-2: #0b0b0d;
+  --color-surface-3: #141417;
+  --color-line: rgba(255, 255, 255, 0.06);
+  --color-line-strong: rgba(255, 255, 255, 0.12);
+  --color-ink: #f7f7f8;
+  --color-ink-dim: #a1a1aa;
+  --color-ink-faint: #6b6b75;
+}
+
+html[data-accent="violet"] {
+  --color-accent: #8b5cf6;
+  --color-accent-bright: #a78bfa;
+  --color-accent-soft: rgba(139, 92, 246, 0.14);
+}
+
+html[data-accent="magenta"] {
+  --color-accent: #ec4899;
+  --color-accent-bright: #f472b6;
+  --color-accent-soft: rgba(236, 72, 153, 0.14);
+}
+
+html[data-accent="ocean"] {
+  --color-accent: #0ea5e9;
+  --color-accent-bright: #38bdf8;
+  --color-accent-soft: rgba(14, 165, 233, 0.14);
+}
+
+html[data-accent="mint"] {
+  --color-accent: #10b981;
+  --color-accent-bright: #34d399;
+  --color-accent-soft: rgba(16, 185, 129, 0.14);
+}
+
+html[data-accent="ember"] {
+  --color-accent: #f97316;
+  --color-accent-bright: #fb923c;
+  --color-accent-soft: rgba(249, 115, 22, 0.14);
+}
+
+html[data-accent="gold"] {
+  --color-accent: #d4a017;
+  --color-accent-bright: #facc15;
+  --color-accent-soft: rgba(234, 179, 8, 0.14);
+}
+
+/* Compact density scales the rem spacing scale, not the type. */
+html[data-density="compact"] {
+  font-size: 15px;
+}
+
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+html[data-glass="off"] * {
+  backdrop-filter: none !important;
+}
+
+html[data-backdrop="off"] .app-backdrop {
+  background-image: none !important;
 }
