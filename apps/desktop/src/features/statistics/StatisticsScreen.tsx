@@ -5,6 +5,7 @@ import { CompletionBar } from "../../components/CompletionBar";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
+import { SafeImage } from "../../components/SafeImage";
 import { formatCount, formatPercent, formatPlaytime, formatShortDate } from "../../lib/format";
 import { describeError } from "../../services/system";
 import { getStatistics } from "../../services/app";
@@ -124,13 +125,10 @@ export function StatisticsScreen() {
                   {data.rarest.map((entry) => (
                     <li key={`${entry.appid}-${entry.apiName}`} className="flex items-center gap-2.5">
                       {entry.iconUrl ? (
-                        <img
+                        <SafeImage
                           src={entry.iconUrl}
-                          alt=""
-                          width={28}
-                          height={28}
-                          loading="lazy"
                           className="size-7 shrink-0 rounded border border-line"
+                          fallbackClassName="rounded"
                         />
                       ) : (
                         <div className="size-7 shrink-0 rounded border border-line bg-surface-3" />

@@ -105,7 +105,7 @@ export function LiveTrackingScreen() {
               <p className="mt-2 text-lg font-semibold text-ink">No game detected</p>
               <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-dim">
                 Start a game through Steam and it will appear here within a few seconds. Detection
-                reads the app id Steam publishes for the running game — undocumented behaviour, so if
+                reads the app id Steam publishes for the running game - undocumented behaviour, so if
                 it misses a title, that is why.
               </p>
             </>

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 import { LogoMark } from "../../app/LogoMark";
 import { CompletionBar } from "../../components/CompletionBar";
+import { SafeImage } from "../../components/SafeImage";
 import { listPinned, getTrackingState } from "../../services/app";
 import { formatPercent } from "../../lib/format";
 
@@ -65,17 +66,11 @@ export function OverlayScreen() {
 
               return (
                 <li key={`${item.appid}-${item.apiName}`} className="flex items-center gap-2">
-                  {item.iconGrayUrl || item.iconUrl ? (
-                    <img
-                      src={(item.iconGrayUrl ?? item.iconUrl) ?? undefined}
-                      alt=""
-                      width={18}
-                      height={18}
-                      className="size-[18px] shrink-0 rounded border border-line grayscale"
-                    />
-                  ) : (
-                    <div className="size-[18px] shrink-0 rounded border border-line bg-surface-3" />
-                  )}
+                  <SafeImage
+                    src={(item.iconGrayUrl ?? item.iconUrl) ?? undefined}
+                    className="size-[18px] shrink-0 rounded border border-line grayscale"
+                    fallbackClassName="rounded"
+                  />
 
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[10px] text-ink-dim">{item.displayName}</p>
@@ -99,7 +94,7 @@ export function OverlayScreen() {
           <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
             {current
               ? "No pinned achievements for this game."
-              : "Start a Steam game — Seikai will follow it here."}
+              : "Start a Steam game - Seikai will follow it here."}
           </p>
         )}
       </div>

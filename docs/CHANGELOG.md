@@ -3,7 +3,69 @@
 All notable changes are recorded here. Versions follow [SemVer](https://semver.org/); the app is
 pre-1.0 until M10 completes.
 
-## [0.5.0] — first game adapter (Stardew Valley) — 2026-12-05
+## [0.7.0] - built-in header, robust artwork, library scale - 2026-12-05
+
+### Added
+
+- **Built-in title bar.** The window is now undecorated and the app draws its own header: logo,
+  current section, a global library search (Ctrl+K), a local-database status chip and
+  minimise/maximise/close controls. Dragging the header moves the window, double-clicking it
+  maximises it.
+- **Global search** from the header jumps to the library with the query in the URL, so a search is
+  shareable and survives navigation.
+- **Paged library rendering.** Cards render 120 at a time with a "Show more" control, and each card
+  uses `content-visibility: auto`, so a 1000+ game library stays smooth.
+- **Refresh overlay** that explains what is happening: one Steam request for the whole library, no
+  per-game checks, then everything is local.
+
+### Fixed
+
+- **Intermittent broken achievement icons and avatars.** The CSP allowed a fixed list of Steam CDN
+  hosts, but Valve serves art from several rotating hostnames. The policy now allows
+  `https://*.steamstatic.com`, `https://*.akamaihd.net` and `https://*.steampowered.com`.
+- **Broken images degrade gracefully.** A new `SafeImage` component replaces a failed load with a
+  neutral tile instead of the browser's broken-image glyph, so a 404 never looks like a crash.
+
+### Changed
+
+- The "Not affiliated with Valve" line was removed from the sidebar at the owner's request. The
+  disclaimer remains in the documentation only.
+- House style: em dashes and en dashes are replaced with hyphens throughout the UI, docs and code
+  comments.
+
+## [0.6.0] - tray, autostart, update reminders - 2026-12-05
+
+### Added
+
+- **Startup update check** against `https://api.github.com/repos/5tratz/Seikai/releases/latest`.
+  A newer tag shows a dismissible banner with the release name, a one-line note and a button that
+  opens the release page in the default browser. It downloads and installs nothing, so no signing key
+  is involved and the user stays in control.
+- **Dismissal memory**: dismissing a version stores it in `app_setting`, so the same release is not
+  advertised on every launch. The next version appears again.
+- **Version comparison** independent of the Tauri updater: dotted numeric segments padded to equal
+  width, pre-release suffixes ignored, with tests covering `0.5.0 → 0.6.0`, `0.5.9 → 0.10.0`,
+  `1.0.0 → 1.0.0.1` and same-version cases.
+- **Graceful failure**: no repository, no release, or no network all produce a plain status message,
+  never an error dialog.
+- **System tray icon** with *Open Seikai* and *Quit*; left-clicking the icon restores the window.
+- **Start with Windows** toggle backed by the autostart plugin, with the real OS state read back.
+- **Manual "Check for updates"** in Settings, next to the current version.
+- **Retention job on startup**: `api_call_log` older than 30 days, session events older than 180 days
+  and non-manual progress snapshots older than 90 days are pruned. Manual values are never deleted.
+
+### Security
+
+- The only browser URLs the app will open are `https://github.com/5tratz/…`; anything else is
+  rejected by the command before it reaches the opener plugin.
+
+### Notes
+
+- The `5tratz/Seikai` repository does not exist yet. Until it is created and a release is published,
+  the check reports "no published release was found" - which is the intended, non-alarming behaviour.
+  `docs/RELEASE.md` documents exactly what to publish.
+
+## [0.5.0] - first game adapter (Stardew Valley) - 2026-12-05
 
 ### Fixed
 
@@ -21,7 +83,7 @@ pre-1.0 until M10 completes.
 - **Adapter framework** (`src/adapters`): a `GameAdapter` trait with declared capabilities, a status
   probe, and a registry keyed by AppID. Adding a game means adding one module.
 - **Stardew Valley adapter** (AppID 413150): reads the newest local save from
-  `%APPDATA%\StardewValley\Saves`, parse-only and offline. Nine declared rules — four money
+  `%APPDATA%\StardewValley\Saves`, parse-only and offline. Nine declared rules - four money
   milestones, Mother Catch (fish caught), The Bottom (mine depth), Singular Talent and Master of the
   Five Ways (skill levels), and Moving Up (house upgrade).
 - **Local progress storage**: `progress_snapshot` rows with `source = 'game_adapter'` and
@@ -35,7 +97,7 @@ pre-1.0 until M10 completes.
 statistics regression), 14 frontend tests, 4 live Steam API tests, and a machine-local adapter test
 that reads the real 2.9 MB save on this PC.
 
-## [0.4.0] — compact overlay — 2026-12-05
+## [0.4.0] - compact overlay - 2026-12-05
 
 ### Added
 
@@ -53,7 +115,7 @@ that reads the real 2.9 MB save on this PC.
 - It cannot appear over exclusive-fullscreen titles; Windows does not allow an ordinary top-level
   window there, and Seikai will not hook the render pipeline to fake it.
 
-## [0.3.0] — live tracking, hunting, statistics — 2026-12-05
+## [0.3.0] - live tracking, hunting, statistics - 2026-12-05
 
 ### Added
 
@@ -95,7 +157,7 @@ integration tests.
   AppUserModelID correctly.
 - The compact overlay is still outstanding (M8).
 
-## [0.2.0] — real Steam data — 2026-12-05
+## [0.2.0] - real Steam data - 2026-12-05
 
 The first version that shows a real Steam library. It replaces the planned hosted-login milestone
 with a local key mode, decided with the project owner on 2026-12-05: no server to run, and the key
@@ -137,7 +199,7 @@ lives in Windows Credential Manager instead of a backend.
   app and would add a server and a per-user proxy to Valve's quota.
 - No incremental achievement progress exists in the Web API; none is shown.
 
-## [0.1.0] — M1 project foundation — 2026-12-05
+## [0.1.0] - M1 project foundation - 2026-12-05
 
 ### Added
 

@@ -177,7 +177,7 @@ pub struct GameSync {
 
 /// Refreshes one game: definitions, global rarity and the player's unlock state.
 ///
-/// A private profile is not a failure — the achievement list is still shown, with
+/// A private profile is not a failure - the achievement list is still shown, with
 /// a clear explanation that unlock state is unavailable.
 pub async fn sync_game(db: &Database, appid: i64) -> Result<GameSync, AppError> {
     let account = require_account(db)?;

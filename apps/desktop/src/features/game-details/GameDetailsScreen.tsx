@@ -7,6 +7,7 @@ import { CompletionBar } from "../../components/CompletionBar";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Badge } from "../../components/ui/badge";
+import { SafeImage } from "../../components/SafeImage";
 import { usePinToggle } from "../../hooks/usePinToggle";
 import {
   formatCount,
@@ -149,11 +150,10 @@ export function GameDetailsScreen() {
       </Link>
 
       <section className="relative overflow-hidden rounded-[var(--radius-card)] border border-line">
-        <img
+        <SafeImage
           src={detail.headerUrl}
-          alt=""
           className="h-44 w-full object-cover opacity-60"
-          loading="lazy"
+          fallbackClassName="h-44 w-full border-0"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-surface-0 via-surface-0/70 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-5">

@@ -584,7 +584,7 @@ pub fn statistics(db: &Database, account_id: i64) -> Result<Statistics, AppError
         buckets[index] += 1;
     }
 
-    let distribution = ["0%", "1–24%", "25–49%", "50–74%", "75–99%", "100%"]
+    let distribution = ["0%", "1-24%", "25-49%", "50-74%", "75-99%", "100%"]
         .iter()
         .zip(buckets.iter())
         .map(|(label, count)| Bucket {
@@ -759,6 +759,44 @@ pub fn local_progress(
             })
         })?;
         rows.collect()
+    })
+}
+
+// --- retention --------------------------------------------------------------
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PruneReport {
+    pub api_log: usize,
+    pub session_events: usize,
+    pub snapshots: usize,
+}
+
+/// Applies the retention policy documented in `docs/DATABASE_SCHEMA.md`.
+///
+/// Manual snapshots are never pruned: those are values the user typed.
+pub fn prune_history(db: &Database) -> Result<PruneReport, AppError> {
+    let now = now_unix();
+
+    db.write(|conn| {
+        let api_log = conn.execute(
+            "DELETE FROM api_call_log WHERE called_at < ?1",
+            params![now - 30 * 86_400],
+        )?;
+        let session_events = conn.execute(
+            "DELETE FROM session_event WHERE occurred_at < ?1",
+            params![now - 180 * 86_400],
+        )?;
+        let snapshots = conn.execute(
+            "DELETE FROM progress_snapshot WHERE observed_at < ?1 AND source <> 'manual'",
+            params![now - 90 * 86_400],
+        )?;
+
+        Ok(PruneReport {
+            api_log,
+            session_events,
+            snapshots,
+        })
     })
 }
 

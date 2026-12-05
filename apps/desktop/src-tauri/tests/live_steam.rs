@@ -80,7 +80,7 @@ async fn live_steam_endpoints_respond_as_documented() {
     );
 
     // 4. Player achievement state. For this account the profile is private, so
-    //    the documented privacy failure is the expected result — and must be a
+    //    the documented privacy failure is the expected result - and must be a
     //    typed error, not a panic.
     match client.player_achievements(PUBLIC_STEAMID, APPID).await {
         Ok(state) => assert!(state.achievements.is_empty() || !state.achievements.is_empty()),

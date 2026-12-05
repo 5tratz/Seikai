@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Library, Loader2, RefreshCw, Search } from "lucide-react";
-import { useState } from "react";
+import { Library, Loader2, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
-import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { formatCount } from "../../lib/format";
 import { describeError } from "../../services/system";
 import { getLibrary, syncLibrary } from "../../services/steam";
 import type { LibraryFilter, LibrarySort } from "../../types/steam";
@@ -27,16 +28,26 @@ const FILTERS: { value: LibraryFilter; label: string }[] = [
   { value: "no_achievements", label: "No achievements" },
 ];
 
+/** Cards are rendered in pages; a 1000+ game library is not all inserted at once. */
+const PAGE_SIZE = 120;
+
 export function LibraryScreen() {
-  const [search, setSearch] = useState("");
+  const [params] = useSearchParams();
+  const search = params.get("q") ?? "";
+
   const [sort, setSort] = useState<LibrarySort>("recent");
   const [filter, setFilter] = useState<LibraryFilter>("all");
-  const debouncedSearch = useDebouncedValue(search);
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const queryClient = useQueryClient();
 
+  // A new search starts from the first page again.
+  useEffect(() => {
+    setLimit(PAGE_SIZE);
+  }, [search, sort, filter]);
+
   const library = useQuery({
-    queryKey: ["library", debouncedSearch, sort, filter],
-    queryFn: () => getLibrary(debouncedSearch, sort, filter),
+    queryKey: ["library", search, sort, filter],
+    queryFn: () => getLibrary(search, sort, filter),
   });
 
   const sync = useMutation({
@@ -45,10 +56,12 @@ export function LibraryScreen() {
       await queryClient.invalidateQueries({ queryKey: ["library"] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       await queryClient.invalidateQueries({ queryKey: ["account"] });
+      setLimit(PAGE_SIZE);
     },
   });
 
   const games = library.data ?? [];
+  const visible = games.slice(0, limit);
 
   return (
     <Screen
@@ -57,20 +70,6 @@ export function LibraryScreen() {
       description="Everything Seikai can read from your Steam profile. Completion appears once a game's achievement list has been read; until then it is shown as unknown, never as zero."
     >
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative min-w-[240px] flex-1">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-ink-faint"
-            aria-hidden="true"
-          />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search your library"
-            aria-label="Search your library"
-            className="w-full rounded-lg border border-line bg-surface-1 py-2 pr-3 pl-9 text-sm text-ink placeholder:text-ink-faint/70 focus:border-accent/60 focus:outline-none"
-          />
-        </div>
-
         <select
           value={sort}
           onChange={(event) => setSort(event.target.value as LibrarySort)}
@@ -95,8 +94,13 @@ export function LibraryScreen() {
           ) : (
             <RefreshCw className="size-3.5" aria-hidden="true" />
           )}
-          {sync.isPending ? "Refreshing…" : "Refresh library"}
+          {sync.isPending ? "Refreshing..." : "Refresh library"}
         </button>
+
+        <span className="tabular ml-auto text-[11px] text-ink-faint">
+          {formatCount(games.length)} {games.length === 1 ? "game" : "games"}
+          {search ? ` matching "${search}"` : ""}
+        </span>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
@@ -118,15 +122,18 @@ export function LibraryScreen() {
             </button>
           );
         })}
-        <span className="tabular ml-auto self-center text-[11px] text-ink-faint">
-          {games.length} {games.length === 1 ? "game" : "games"}
-        </span>
       </div>
 
       {sync.error ? <ErrorPanel message={describeError(sync.error)} /> : null}
 
+      {sync.data && !sync.isPending ? (
+        <p className="text-[11px] text-verified" role="status">
+          Imported {formatCount(sync.data.games)} games in a single Steam request.
+        </p>
+      ) : null}
+
       {library.isPending ? (
-        <p className="text-sm text-ink-faint">Reading your library…</p>
+        <p className="text-sm text-ink-faint">Reading your library...</p>
       ) : library.error ? (
         <ErrorPanel
           message={describeError(library.error)}
@@ -153,12 +160,45 @@ export function LibraryScreen() {
           </button>
         </EmptyState>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {games.map((game) => (
-            <GameCard key={game.appid} game={game} />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {visible.map((game) => (
+              <div key={game.appid} className="cv-auto">
+                <GameCard game={game} />
+              </div>
+            ))}
+          </div>
+
+          {games.length > limit ? (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setLimit((current) => current + PAGE_SIZE)}
+                className="rounded-lg border border-line-strong px-4 py-2 text-xs text-ink transition-colors hover:bg-surface-2"
+              >
+                Show more ({formatCount(games.length - limit)} remaining)
+              </button>
+            </div>
+          ) : null}
+        </>
       )}
+
+      {sync.isPending ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-0/80 backdrop-blur-sm"
+        >
+          <div className="w-[400px] rounded-[var(--radius-card)] border border-line bg-surface-1 p-6 text-center shadow-2xl">
+            <Loader2 className="mx-auto size-6 animate-spin text-accent" aria-hidden="true" />
+            <p className="mt-4 text-sm font-medium text-ink">Reading your library</p>
+            <p className="mt-2 text-xs leading-relaxed text-ink-dim">
+              This is a single request to Steam, no matter how many games you own, and Seikai never
+              checks games one at a time. Everything is stored locally afterwards.
+            </p>
+          </div>
+        </div>
+      ) : null}
     </Screen>
   );
 }

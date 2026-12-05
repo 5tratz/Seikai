@@ -18,7 +18,7 @@ describe("formatPlaytime", () => {
 
 describe("formatPercent", () => {
   it("renders an unknown total as an em dash, never as zero", () => {
-    expect(formatPercent(null)).toBe("—");
+    expect(formatPercent(null)).toBe("-");
     expect(formatPercent(0)).toBe("0%");
     expect(formatPercent(66.6)).toBe("67%");
   });
@@ -26,8 +26,8 @@ describe("formatPercent", () => {
 
 describe("formatDate", () => {
   it("treats Steam epoch values as seconds and 0 as unknown", () => {
-    expect(formatDate(null)).toBe("—");
-    expect(formatDate(0)).toBe("—");
+    expect(formatDate(null)).toBe("-");
+    expect(formatDate(0)).toBe("-");
     expect(formatDate(1_700_000_000)).toMatch(/2023/);
   });
 });

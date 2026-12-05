@@ -62,7 +62,7 @@ export function AchievementsScreen() {
   return (
     <Screen
       eyebrow="Discover"
-      title={game.data?.name ? `${game.data.name} — achievements` : "Achievement Explorer"}
+      title={game.data?.name ? `${game.data.name} - achievements` : "Achievement Explorer"}
       description={`Every achievement this game defines, with global rarity and unlock state. ${unlocked} of ${list.length} unlocked (${formatPercent(
         list.length > 0 ? (unlocked / list.length) * 100 : null,
       )}). Achievements with no available progress counter are shown without one.`}

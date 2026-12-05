@@ -12,6 +12,8 @@ mod state;
 pub mod steam;
 pub mod sync;
 pub mod tracking;
+mod tray;
+pub mod update;
 
 pub use database::Database;
 pub use steam::{SteamClient, SteamError};
@@ -28,6 +30,11 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .setup(|app| {
             let data_dir = app
                 .path()
@@ -53,16 +60,24 @@ pub fn run() {
             let closed = repo::close_orphan_sessions(&db, "app_closed")
                 .map_err(|error| format!("could not recover sessions: {error}"))?;
 
+            let pruned = repo::prune_history(&db)
+                .map_err(|error| format!("could not apply the retention policy: {error}"))?;
+
             tracing::info!(
                 path = %db_path.display(),
                 schema_version,
                 recovered_sessions = closed,
+                pruned_api_log = pruned.api_log,
+                pruned_session_events = pruned.session_events,
+                pruned_snapshots = pruned.snapshots,
                 "local database ready"
             );
 
             app.manage(AppState::new(db));
             tracking::spawn(app.handle().clone());
             commands::overlay::restore(app.handle());
+            tray::create(app.handle())
+                .map_err(|error| format!("could not create the tray icon: {error}"))?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -98,6 +113,11 @@ pub fn run() {
             commands::adapters::get_adapter_status,
             commands::adapters::refresh_local_progress,
             commands::adapters::get_local_progress,
+            commands::update::check_for_updates,
+            commands::update::dismiss_update,
+            commands::update::open_release_page,
+            commands::update::get_autostart,
+            commands::update::set_autostart,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start the Seikai desktop runtime");

@@ -80,7 +80,7 @@ export function OnboardingScreen() {
         </h1>
         <p className="mt-2 max-w-lg text-sm leading-relaxed text-ink-dim">
           Seikai reads your public Steam data directly from Valve. Nothing is uploaded anywhere, and
-          your API key is stored in Windows Credential Manager — never in a file, a log, or this
+          your API key is stored in Windows Credential Manager - never in a file, a log, or this
           window after you close it.
         </p>
 

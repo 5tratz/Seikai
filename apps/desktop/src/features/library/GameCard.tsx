@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { CompletionBar } from "../../components/CompletionBar";
+import { SafeImage } from "../../components/SafeImage";
 import { formatPlaytime, formatPercent, formatRelative } from "../../lib/format";
 import type { LibraryGame } from "../../types/steam";
 
@@ -13,18 +14,11 @@ export function GameCard({ game }: { game: LibraryGame }) {
       className="group flex flex-col rounded-[var(--radius-card)] border border-line bg-surface-1/70 p-3 transition-colors hover:border-line-strong hover:bg-surface-2/70"
     >
       <div className="flex min-w-0 items-center gap-3">
-        {game.iconUrl ? (
-          <img
-            src={game.iconUrl}
-            alt=""
-            width={40}
-            height={40}
-            loading="lazy"
-            className="size-10 shrink-0 rounded-md border border-line object-cover"
-          />
-        ) : (
-          <div className="size-10 shrink-0 rounded-md border border-line bg-surface-3" />
-        )}
+        <SafeImage
+          src={game.iconUrl}
+          className="size-10 shrink-0 rounded-md border border-line object-cover"
+          fallbackClassName="rounded-md"
+        />
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-medium text-ink" title={game.name}>
@@ -36,7 +30,7 @@ export function GameCard({ game }: { game: LibraryGame }) {
         </div>
 
         <span className="tabular shrink-0 text-[11px] text-ink-dim">
-          {game.completionPercent === null ? "—" : formatPercent(game.completionPercent)}
+          {game.completionPercent === null ? "-" : formatPercent(game.completionPercent)}
         </span>
       </div>
 

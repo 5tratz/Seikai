@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { CompletionBar } from "../../components/CompletionBar";
 import { EmptyState } from "../../components/EmptyState";
 import { Screen } from "../../components/Screen";
+import { SafeImage } from "../../components/SafeImage";
 import { Badge } from "../../components/ui/badge";
 import { formatDate, formatPercent } from "../../lib/format";
 import {
@@ -98,23 +99,14 @@ function PinnedRow({ item }: { item: PinnedAchievement }) {
       ? Math.min(100, (numericCurrent / numericTarget) * 100)
       : null;
 
-  const icon = item.isUnlocked ? item.iconUrl : (item.iconGrayUrl ?? item.iconUrl);
-
   return (
     <article className="rounded-[var(--radius-card)] border border-line bg-surface-1/70 p-4">
       <div className="flex flex-wrap items-start gap-3">
-        {icon ? (
-          <img
-            src={icon}
-            alt=""
-            width={40}
-            height={40}
-            loading="lazy"
-            className="size-10 shrink-0 rounded-md border border-line"
-          />
-        ) : (
-          <div className="size-10 shrink-0 rounded-md border border-line bg-surface-3" />
-        )}
+        <SafeImage
+          src={item.isUnlocked ? item.iconUrl : (item.iconGrayUrl ?? item.iconUrl)}
+          className="size-10 shrink-0 rounded-md border border-line"
+          fallbackClassName="rounded-md"
+        />
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">

@@ -17,7 +17,7 @@ export function formatCount(value: number): string {
 
 export function formatPercent(value: number | null): string {
   if (value === null || Number.isNaN(value)) {
-    return "—";
+    return "-";
   }
   return `${Math.round(value)}%`;
 }
@@ -25,7 +25,7 @@ export function formatPercent(value: number | null): string {
 /** Steam timestamps are unix seconds. */
 export function formatDate(unixSeconds: number | null): string {
   if (!unixSeconds) {
-    return "—";
+    return "-";
   }
   return new Date(unixSeconds * 1000).toLocaleDateString("en-GB", {
     day: "numeric",

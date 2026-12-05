@@ -1,6 +1,6 @@
 //! Stardew Valley adapter (AppID 413150).
 //!
-//! Source: the game's own save file — a single XML document at
+//! Source: the game's own save file - a single XML document at
 //! `%APPDATA%\StardewValley\Saves\<farm>_<id>\<farm>_<id>`. Read-only, offline,
 //! no Steam quota cost.
 //!
@@ -224,7 +224,7 @@ pub fn parse_save(text: &str) -> Result<Vec<ProgressSample>, AppError> {
     push("2", money, 250_000.0, "g");
     push("3", money, 1_000_000.0, "g");
 
-    // "Mother Catch: catch 100 fish" — a total count, not distinct species.
+    // "Mother Catch: catch 100 fish" - a total count, not distinct species.
     push("27", fish, 100.0, "fish");
 
     // "The Bottom: reach the lowest level of the mines".

@@ -1,4 +1,4 @@
--- 0002 — store the avatar as an absolute URL.
+-- 0002 - store the avatar as an absolute URL.
 --
 -- Steam serves avatars from several CDN hosts and returns the full URL in
 -- GetPlayerSummaries; rebuilding it from a hash is guesswork. Store what Valve

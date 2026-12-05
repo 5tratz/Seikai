@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
+import { SafeImage } from "../../components/SafeImage";
 import { Badge } from "../../components/ui/badge";
 import { useAccount } from "../../hooks/useAccount";
 import { formatDate, formatRelative } from "../../lib/format";
@@ -46,17 +47,11 @@ export function ProfileScreen() {
       description="The account Seikai is reading. The API key itself lives in Windows Credential Manager and can be revoked there at any time."
     >
       <div className="flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-line bg-surface-1/70 p-5">
-        {profile.avatarUrl ? (
-          <img
-            src={profile.avatarUrl}
-            alt=""
-            width={64}
-            height={64}
-            className="size-16 rounded-xl border border-line"
-          />
-        ) : (
-          <div className="size-16 rounded-xl border border-line bg-surface-3" />
-        )}
+        <SafeImage
+          src={profile.avatarUrl}
+          className="size-16 rounded-xl border border-line object-cover"
+          fallbackClassName="rounded-xl"
+        />
 
         <div className="min-w-0 flex-1">
           <p className="text-lg font-semibold text-ink">{profile.personaName}</p>

@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
+import { SafeImage } from "../../components/SafeImage";
 import { Badge } from "../../components/ui/badge";
 import { formatDate } from "../../lib/format";
 import { describeError } from "../../services/system";
@@ -27,7 +28,7 @@ export function WishlistScreen() {
     <Screen
       eyebrow="Complete"
       title="Wishlist"
-      description="Games you mean to get to. Kept locally and privately — there is no Steam wishlist sync, and nothing here is uploaded."
+      description="Games you mean to get to. Kept locally and privately - there is no Steam wishlist sync, and nothing here is uploaded."
     >
       {wishlist.error ? (
         <ErrorPanel
@@ -56,11 +57,10 @@ export function WishlistScreen() {
               key={item.appid}
               className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface-1/70"
             >
-              <img
+              <SafeImage
                 src={item.headerUrl}
-                alt=""
-                loading="lazy"
                 className="h-24 w-full object-cover opacity-70"
+                fallbackClassName="h-24 w-full border-0"
               />
               <div className="p-3">
                 <div className="flex items-start justify-between gap-2">

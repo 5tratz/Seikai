@@ -1,4 +1,4 @@
--- 0003 — key/value settings for the app itself.
+-- 0003 - key/value settings for the app itself.
 --
 -- Kept in SQLite (not Credential Manager) because none of it is secret:
 -- tracking on/off, poll cadence, notification preferences.

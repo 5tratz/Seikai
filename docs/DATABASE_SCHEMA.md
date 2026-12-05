@@ -9,7 +9,7 @@ this document explains the intent behind it.
 1. **Local only.** Nothing in this database is uploaded. It is a cache plus a history of what the
    user did, not a copy of Valve's data.
 2. **STRICT tables.** Every column has an enforced type; SQLite's default type affinity is disabled.
-3. **Timestamps are unix seconds, UTC** — matching Steam's `unlocktime` and avoiding timezone bugs.
+3. **Timestamps are unix seconds, UTC** - matching Steam's `unlocktime` and avoiding timezone bugs.
 4. **Append-only history.** `progress_snapshot`, `achievement_event` and `session_event` are never
    updated in place.
 5. **Provenance is structural.** A progress value can only exist alongside a `source` and
@@ -37,25 +37,25 @@ There is no soft-delete: "delete my data" must mean deleted.
 
 ## Tables
 
-**Identity** — `account` holds the verified SteamID64 (17 digits, enforced by `CHECK`), persona,
+**Identity** - `account` holds the verified SteamID64 (17 digits, enforced by `CHECK`), persona,
 avatar hash and visibility. `auth_session` records device-scoped session metadata; the token itself
 lives in Windows Credential Manager, never here.
 
-**Catalogue** — `game` is keyed by `appid` and holds metadata plus freshness timestamps.
+**Catalogue** - `game` is keyed by `appid` and holds metadata plus freshness timestamps.
 `achievement_definition` is keyed `(appid, api_name)` and keeps `first_seen_at` / `last_seen_at` /
 `is_retired` so Steam-side additions and removals do not destroy history. `achievement_rarity` is a
 separate table because its 7-day lifecycle differs from definitions.
 
-**Player state** — `player_achievement` stores `is_unlocked` and `unlocked_at`. Steam reports
+**Player state** - `player_achievement` stores `is_unlocked` and `unlocked_at`. Steam reports
 `unlocktime = 0` for locked achievements; the ingest layer normalises that to `NULL`, so "locked" and
 "unknown" stay distinguishable. `player_stat` stores developer-defined stats with the raw value kept
 for debugging.
 
-**Tracking** — `stat_achievement_rule` is the only bridge from a stat to achievement progress. It
+**Tracking** - `stat_achievement_rule` is the only bridge from a stat to achievement progress. It
 declares comparator, target, transform, unit, confidence and the adapter that declared it.
 `tracked_achievement` holds pins, ordering, manual counters and target notes.
 
-**History** — `progress_snapshot` is the time series (source, confidence, session link, evidence
+**History** - `progress_snapshot` is the time series (source, confidence, session link, evidence
 pointer). `achievement_event` is the unlock history. `session_event` is the per-session activity log.
 
 ## Indexes
@@ -92,6 +92,6 @@ expiry. Add an index only with a query that needs it.
 
 ## Local file locations
 
-The database lives in the Tauri app-data directory — `%APPDATA%\app.seikai.companion\seikai.db` on
+The database lives in the Tauri app-data directory - `%APPDATA%\app.seikai.companion\seikai.db` on
 Windows. WAL mode creates `seikai.db-wal` and `seikai.db-shm` beside it. All three are git-ignored;
 none may be bundled into an installer.

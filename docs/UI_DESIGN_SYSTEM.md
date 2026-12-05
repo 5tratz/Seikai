@@ -10,7 +10,7 @@ token names.
 
 ## Tokens
 
-Defined once in `apps/desktop/src/styles/globals.css` under `@theme` (Tailwind CSS v4 — no config
+Defined once in `apps/desktop/src/styles/globals.css` under `@theme` (Tailwind CSS v4 - no config
 file). Use utilities (`bg-surface-1`, `text-ink-dim`, `border-line`); never hard-code a hex value in a
 component.
 
@@ -38,9 +38,9 @@ component.
 
 - **Inter** (fallback: Segoe UI Variable → Segoe UI → system) for UI.
 - **JetBrains Mono** (fallback: Cascadia Code → ui-monospace) for SteamID64, counters and code.
-- Numerals use `font-variant-numeric: tabular-nums` (`.tabular`) everywhere a value changes — a stats
+- Numerals use `font-variant-numeric: tabular-nums` (`.tabular`) everywhere a value changes - a stats
   product must not jitter.
-- Scale in use: 28 px page title, 13–14 px body, 12 px dense metadata, 10–11 px uppercase labels with
+- Scale in use: 28 px page title, 13-14 px body, 12 px dense metadata, 10-11 px uppercase labels with
   wide tracking for section headers.
 
 ## Layout
@@ -52,7 +52,7 @@ component.
 
 ## Motion
 
-- `motion` (Framer Motion) at 150–250 ms, ease-out, transform/opacity only.
+- `motion` (Framer Motion) at 150-250 ms, ease-out, transform/opacity only.
 - Honour `prefers-reduced-motion`.
 - Motion is reserved for three things: screen entry, the unlock moment, and progress value changes.
   Everything else is static.
@@ -62,7 +62,7 @@ component.
 - Minimum 4.5:1 contrast for body text; `ink-dim` on `surface-0` meets this, `ink-faint` is for
   non-essential labels only.
 - Visible focus ring (`2px accent`, offset 2) on every interactive element.
-- Never encode rarity or provenance by colour alone — pair with an icon and a text label.
+- Never encode rarity or provenance by colour alone - pair with an icon and a text label.
 - Full keyboard navigation; the rail uses real links, the top bar marks the current location with
   `aria-current`.
 
@@ -83,6 +83,6 @@ The same five words appear wherever progress is shown, and in the schema:
 - Primitives live in `src/components/ui`, follow the shadcn/ui copy-in model (cva + `cn`), and take
   `className` for layout overrides.
 - Screens live in `src/features/<feature>/` and compose primitives only.
-- An unbuilt surface renders `PlannedNotice` — never demo values without a "Demo data" label.
+- An unbuilt surface renders `PlannedNotice` - never demo values without a "Demo data" label.
 - Every loading, empty, private, offline and error state is designed before the feature is considered
   done.

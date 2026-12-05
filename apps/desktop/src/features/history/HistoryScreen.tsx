@@ -4,6 +4,7 @@ import { Clock, History as HistoryIcon, Trophy } from "lucide-react";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
+import { SafeImage } from "../../components/SafeImage";
 import { formatDate, formatRelative } from "../../lib/format";
 import { describeError } from "../../services/system";
 import { getHistory } from "../../services/app";
@@ -42,7 +43,7 @@ export function HistoryScreen() {
         <EmptyState
           icon={HistoryIcon}
           title="Nothing recorded yet"
-          description="Unlocks appear here once Seikai observes them — either when you open a game and refresh, or while live tracking is running."
+          description="Unlocks appear here once Seikai observes them - either when you open a game and refresh, or while live tracking is running."
         />
       ) : (
         <div className="space-y-6">
@@ -56,13 +57,10 @@ export function HistoryScreen() {
                   <div key={`${entry.kind}-${entry.appid}-${entry.occurredAt}-${index}`} className="flex items-center gap-3 py-2.5">
                     {entry.kind === "unlock" ? (
                       entry.iconUrl ? (
-                        <img
+                        <SafeImage
                           src={entry.iconUrl}
-                          alt=""
-                          width={28}
-                          height={28}
-                          loading="lazy"
                           className="size-7 shrink-0 rounded border border-line"
+                          fallbackClassName="rounded"
                         />
                       ) : (
                         <Trophy className="size-4 shrink-0 text-verified" aria-hidden="true" />

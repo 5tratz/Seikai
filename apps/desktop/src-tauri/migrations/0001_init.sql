@@ -1,5 +1,5 @@
 -- ---------------------------------------------------------------------------
--- Seikai — 0001 initial schema
+-- Seikai - 0001 initial schema
 --
 -- Conventions
 --   * STRICT tables (SQLite 3.37+) so a wrong type fails loudly.

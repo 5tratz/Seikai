@@ -45,7 +45,7 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
 
 /**
  * Live proof that the webview, the IPC bridge and SQLite are wired together.
- * It reads real values from Rust — nothing here is simulated.
+ * It reads real values from Rust - nothing here is simulated.
  */
 export function SystemStatusCard() {
   const runtimeAvailable = isTauriRuntime();

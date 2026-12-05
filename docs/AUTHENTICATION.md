@@ -9,13 +9,13 @@ On 2026-12-05 the project owner chose **"bring your own key"** over a hosted log
 | | Local key mode (shipped) | Hosted OpenID (deferred) |
 |---|---|---|
 | Server required | no | yes, plus a domain and TLS |
-| Secret in client | none — the key is the user's own | none — key stays in the backend |
+| Secret in client | none - the key is the user's own | none - key stays in the backend |
 | Onboarding | paste profile URL + API key once | "Sign in through Steam" button |
 | Quota | each user's own 100k/day | shared key, proxied and rate-limited |
 | Privacy | Valve sees the user's own requests | Valve sees the operator's requests |
 
-The brief's original requirement — verify identity server-side, never trust a client-supplied
-SteamID, keep secrets out of the bundle — still holds. In local key mode identity is not asserted by
+The brief's original requirement - verify identity server-side, never trust a client-supplied
+SteamID, keep secrets out of the bundle - still holds. In local key mode identity is not asserted by
 the client at all: the SteamID64 is resolved from the profile the user provides, and every subsequent
 call is authorised by the user's own key. There is no session to forge.
 
@@ -33,7 +33,7 @@ Steam client and repositories do not know how the key was obtained.
    `playerstats` body and maps to `InvalidKey`; a missing profile returns an empty player list.
 4. Only after Steam accepts both is the persona cached in SQLite and the key written to Credential
    Manager.
-5. The library is imported immediately. A privacy failure does not block linking — the account is
+5. The library is imported immediately. A privacy failure does not block linking - the account is
    valid, the data is not visible, and the UI says exactly that.
 
 ## Storage
@@ -59,7 +59,7 @@ Steam client and repositories do not know how the key was obtained.
 
 | Condition | Signal | Seikai behaviour |
 |---|---|---|
-| Bad key | HTTP 403, non-JSON or no `playerstats.error` | "Key rejected" — ask again, nothing cached |
+| Bad key | HTTP 403, non-JSON or no `playerstats.error` | "Key rejected" - ask again, nothing cached |
 | Private game details | HTTP 403 + `playerstats.error` | Account linked; library/achievements explained as unavailable |
 | No stats for a game | HTTP 400 | "Steam has no achievement data for this game" |
 | Empty library object | `{"response":{}}` | Treated as not visible, never as "owns nothing" |

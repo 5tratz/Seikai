@@ -1,7 +1,7 @@
 //! The compact overlay window.
 //!
 //! A normal Tauri window: always-on-top, undecorated, click-through and hidden by
-//! default. It shows Seikai's own data only — it never injects into a game, and
+//! default. It shows Seikai's own data only - it never injects into a game, and
 //! it cannot draw over exclusive-fullscreen titles.
 
 use std::time::Duration;

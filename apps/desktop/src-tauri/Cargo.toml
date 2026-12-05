@@ -1,7 +1,7 @@
 [package]
 name = "seikai"
-version = "0.5.0"
-description = "Seikai — a Steam achievement companion for discovery, planning and live progress tracking"
+version = "0.7.0"
+description = "Seikai - a Steam achievement companion for discovery, planning and live progress tracking"
 authors = ["Ryan M"]
 edition = "2024"
 rust-version = "1.94"
@@ -19,7 +19,7 @@ tauri-build = { version = "2", features = [] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rusqlite = { version = "0.43", features = ["bundled"] }
@@ -42,6 +42,12 @@ roxmltree = "0.20"
 
 # Desktop notifications when an achievement unlocks while tracking.
 tauri-plugin-notification = "2"
+
+# Opening the release page in the user's default browser.
+tauri-plugin-opener = "2"
+
+# Optional "start with Windows".
+tauri-plugin-autostart = "2"
 
 tokio = { version = "1", features = ["time"] }
 

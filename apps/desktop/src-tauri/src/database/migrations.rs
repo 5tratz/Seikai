@@ -2,7 +2,7 @@
 //!
 //! Migrations are append-only: add a new `Migration` with the next version and a
 //! new SQL file in `src-tauri/migrations/`. Never edit or reorder an entry that
-//! has shipped — an installed database will never re-run it.
+//! has shipped - an installed database will never re-run it.
 
 pub struct Migration {
     pub version: i64,

@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 
+import { SafeImage } from "../components/SafeImage";
 import { cn } from "../lib/cn";
 import { useAccount } from "../hooks/useAccount";
 import { LogoMark } from "./LogoMark";
@@ -84,38 +85,27 @@ function AccountFooter() {
   const profile = account.data?.account;
 
   if (!profile) {
-    return (
-      <p className="px-2 text-[10px] leading-relaxed text-ink-faint/70">
-        Not affiliated with Valve.
-      </p>
-    );
+    return null;
   }
 
   return (
-    <>
-      <NavLink
-        to="/profile"
-        className="flex items-center gap-2.5 rounded-lg px-1 py-1.5 transition-colors hover:bg-surface-2"
-      >
-        {profile.avatarUrl ? (
-          <img
-            src={profile.avatarUrl}
-            alt=""
-            width={28}
-            height={28}
-            className="size-7 shrink-0 rounded-full border border-line"
-          />
-        ) : (
-          <div className="size-7 shrink-0 rounded-full border border-line bg-surface-3" />
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[11px] font-medium text-ink">{profile.personaName}</p>
-          <p className="truncate text-[10px] text-ink-faint">Steam profile</p>
-        </div>
-      </NavLink>
-      <p className="mt-1.5 px-1 text-[10px] leading-relaxed text-ink-faint/60">
-        Not affiliated with Valve.
-      </p>
-    </>
+    <NavLink
+      to="/profile"
+      className="flex items-center gap-2.5 rounded-lg px-1 py-1.5 transition-colors hover:bg-surface-2"
+    >
+      {profile.avatarUrl ? (
+        <SafeImage
+          src={profile.avatarUrl}
+          className="size-7 shrink-0 rounded-full border border-line object-cover"
+          fallbackClassName="rounded-full"
+        />
+      ) : (
+        <div className="size-7 shrink-0 rounded-full border border-line bg-surface-3" />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[11px] font-medium text-ink">{profile.personaName}</p>
+        <p className="truncate text-[10px] text-ink-faint">Steam profile</p>
+      </div>
+    </NavLink>
   );
 }

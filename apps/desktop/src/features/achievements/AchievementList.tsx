@@ -5,6 +5,7 @@ import { formatDate, RARITY_LABEL } from "../../lib/format";
 import type { Achievement } from "../../types/steam";
 import { CompletionBar } from "../../components/CompletionBar";
 import { ProvenanceBadge } from "../../components/ProvenanceBadge";
+import { SafeImage } from "../../components/SafeImage";
 import { Badge } from "../../components/ui/badge";
 
 /** A value read from a game's own save file. */
@@ -37,21 +38,14 @@ export function AchievementRow({
 
   return (
     <li className="flex gap-3 py-3">
-      {icon ? (
-        <img
-          src={icon}
-          alt=""
-          width={40}
-          height={40}
-          loading="lazy"
-          className={cn(
-            "size-10 shrink-0 rounded-md border border-line object-cover",
-            locked && "grayscale",
-          )}
-        />
-      ) : (
-        <div className="size-10 shrink-0 rounded-md border border-line bg-surface-3" />
-      )}
+      <SafeImage
+        src={icon}
+        className={cn(
+          "size-10 shrink-0 rounded-md border border-line object-cover",
+          locked && "grayscale",
+        )}
+        fallbackClassName="rounded-md"
+      />
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -96,7 +90,7 @@ export function AchievementRow({
         <div className="text-right">
           <p className="tabular text-[11px] text-ink-dim">
             {achievement.globalPercent === null
-              ? "—"
+              ? "-"
               : `${achievement.globalPercent.toFixed(1)}%`}
           </p>
           <p className="text-[10px] text-ink-faint">

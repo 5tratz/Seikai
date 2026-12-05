@@ -5,7 +5,7 @@ authority; this copy exists so the repository is self-contained).
 
 ## Primary goal
 
-Build a polished, reliable Steam achievement companion — not just an achievement viewer. Players
+Build a polished, reliable Steam achievement companion - not just an achievement viewer. Players
 should be able to explore their library, understand what remains to complete a game, track supported
 progress while playing, and work towards 100% completion.
 
@@ -32,33 +32,33 @@ server-side service.
 
 ## Features
 
-**Steam account and library** — Steam OpenID sign-in showing the verified SteamID64 and accessible
+**Steam account and library** - Steam OpenID sign-in showing the verified SteamID64 and accessible
 profile data; owned games, recently played and playtime where permitted; artwork, AppID, search,
 sorting, filters and completion summaries; graceful handling of private profiles, unavailable data,
 API errors and incomplete metadata.
 
-**Game and achievement explorer** — all achievement definitions (name, description, icon, hidden
+**Game and achievement explorer** - all achievement definitions (name, description, icon, hidden
 state, unlock state); unlock dates when supplied and global rarity when available; filters for locked,
 unlocked, hidden, rare and tracked; explicit labelling where no progress counter exists.
 
-**Achievement hunting mode** — pin a small set of achievements per game; show current progress,
+**Achievement hunting mode** - pin a small set of achievements per game; show current progress,
 remaining objectives, recently completed goals and session activity; personal notes and manual
 counters where automatic tracking is unavailable; recommendations and roadmaps only from reliable
 metadata or clearly labelled community data.
 
-**Live tracking and game integrations** — detect running Steam games and identify them by AppID where
+**Live tracking and game integrations** - detect running Steam games and identify them by AppID where
 possible; a modular Rust tracking engine with game-specific adapters; read only legitimate accessible
 sources (documented APIs, supported telemetry, game-generated statistics, user-authorised local save
 data); push progress to React through Tauri events and persist appropriate history; distinguish
 Steam-verified unlocks, automatically detected progress and manually entered progress in both data
 and UI.
 
-**Notifications and overlay** — configurable desktop notifications for unlocks and meaningful
+**Notifications and overlay** - configurable desktop notifications for unlocks and meaningful
 milestones; an optional compact overlay showing the current game and pinned achievements; position,
 size, opacity, duration, sound and animation preferences where technically supported; no injection
 into games, no interference with rendering, no anti-cheat bypassing.
 
-**Statistics and future community features** — unlocked achievements, completed games, completion
+**Statistics and future community features** - unlocked achievements, completed games, completion
 percentages, rarest achievements and progress over time; achievement history, wishlist and session
 history; later consideration of friends comparison, public profiles, community guides, completion
 prediction and optional cloud sync. Estimates and community data are always labelled and never

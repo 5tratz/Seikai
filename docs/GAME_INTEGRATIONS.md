@@ -20,7 +20,7 @@ Capabilities are declared, not assumed: `local_save`, `steam_stats`, `manual_cou
 that is declared but not implemented is a bug.
 
 Reading rules: read-only, user-authorised paths, no memory access, no network calls of its own, no
-writes back to the game's files. If a file cannot be parsed, return an error — never zeros.
+writes back to the game's files. If a file cannot be parsed, return an error - never zeros.
 
 Progress is stored with `source = 'game_adapter'` and `confidence = 'detected'`, and the UI labels it
 **Detected (local save)**. It is never presented as Steam-verified, because it is not: Steam reports

@@ -1,14 +1,22 @@
-import { KeyRound, Loader2 } from "lucide-react";
+import { KeyRound, Loader2, RefreshCw } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
+import { Badge } from "../../components/ui/badge";
 import { Toggle } from "../../components/ui/toggle";
+import { UPDATE_KEY } from "../../components/UpdateBanner";
 import { useAccount } from "../../hooks/useAccount";
-import { describeError } from "../../services/system";
+import { describeError, getAppInfo } from "../../services/system";
 import { linkAccount, syncLibrary } from "../../services/steam";
 import { getTrackingState, setNotifyUnlocks, setTrackingEnabled } from "../../services/app";
+import {
+  checkForUpdates,
+  getAutostart,
+  openReleasePage,
+  setAutostart,
+} from "../../services/update";
 
 export function SettingsScreen() {
   const account = useAccount();
@@ -38,6 +46,28 @@ export function SettingsScreen() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["tracking"] });
     },
+  });
+
+  const appInfo = useQuery({ queryKey: ["system", "app-info"], queryFn: getAppInfo });
+
+  const update = useQuery({
+    queryKey: UPDATE_KEY,
+    queryFn: checkForUpdates,
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const autostart = useQuery({ queryKey: ["autostart"], queryFn: getAutostart });
+
+  const toggleAutostart = useMutation({
+    mutationFn: (enabled: boolean) => setAutostart(enabled),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["autostart"] });
+    },
+  });
+
+  const openRelease = useMutation({
+    mutationFn: (url: string) => openReleasePage(url),
   });
 
   function handleSubmit(event: FormEvent) {
@@ -127,13 +157,74 @@ export function SettingsScreen() {
         />
       </section>
 
+      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
+        <h2 className="text-sm font-medium text-ink">Updates</h2>
+        <p className="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-ink-dim">
+          Seikai checks the project&apos;s GitHub releases shortly after launch and shows a reminder if
+          a newer version exists. Nothing is downloaded or installed automatically.
+        </p>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Badge tone="neutral">Version {appInfo.data?.version ?? "-"}</Badge>
+          {update.data?.status === "ok" && !update.data.updateAvailable ? (
+            <Badge tone="verified">Up to date</Badge>
+          ) : null}
+          {update.data?.updateAvailable ? (
+            <Badge tone="accent">Version {update.data.latestVersion} available</Badge>
+          ) : null}
+        </div>
+
+        <p className="mt-2 text-[11px] text-ink-dim">{update.data?.message ?? "Not checked yet."}</p>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void update.refetch()}
+            disabled={update.isFetching}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-[11px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
+          >
+            {update.isFetching ? (
+              <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+            ) : (
+              <RefreshCw className="size-3" aria-hidden="true" />
+            )}
+            Check for updates
+          </button>
+
+          {update.data?.releaseUrl ? (
+            <button
+              type="button"
+              onClick={() => {
+                const url = update.data?.releaseUrl;
+                if (url) openRelease.mutate(url);
+              }}
+              disabled={openRelease.isPending}
+              className="rounded-lg border border-line px-3 py-1.5 text-[11px] text-ink-dim transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-50"
+            >
+              Open release page
+            </button>
+          ) : null}
+        </div>
+
+        {update.error ? <ErrorPanel message={describeError(update.error)} /> : null}
+
+        <div className="mt-4 border-t border-line pt-2">
+          <Toggle
+            label="Start Seikai with Windows"
+            description="Launches minimised to the tray when you sign in."
+            checked={autostart.data ?? false}
+            disabled={autostart.isPending || toggleAutostart.isPending}
+            onChange={(next) => toggleAutostart.mutate(next)}
+          />
+        </div>
+      </section>
+
       <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/40 p-5">
-        <h2 className="text-sm font-medium text-ink">Not implemented yet</h2>
+        <h2 className="text-sm font-medium text-ink">Still to come</h2>
         <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-dim">
-          <li>Compact overlay window — M8</li>
-          <li>Retention limits and data export — M9</li>
-          <li>Light theme — M9</li>
-          <li>Automatic updates — M10</li>
+          <li>Data export and a larger retention policy - M9</li>
+          <li>Light theme and accessibility audit - M9</li>
+          <li>Code signing and automatic install of updates - M10</li>
         </ul>
       </section>
     </Screen>

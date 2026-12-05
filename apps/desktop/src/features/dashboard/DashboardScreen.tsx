@@ -6,6 +6,7 @@ import { CompletionBar } from "../../components/CompletionBar";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
+import { SafeImage } from "../../components/SafeImage";
 import { useAccount } from "../../hooks/useAccount";
 import { formatCount, formatDate, formatPercent, formatPlaytime } from "../../lib/format";
 import { describeError } from "../../services/system";
@@ -33,21 +34,21 @@ export function DashboardScreen() {
       ) : null}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Games owned" value={data ? formatCount(data.gamesOwned) : "—"} hint="from Steam" />
+        <StatCard label="Games owned" value={data ? formatCount(data.gamesOwned) : "-"} hint="from Steam" />
         <StatCard
           label="Achievements unlocked"
-          value={data ? formatCount(data.achievementsUnlocked) : "—"}
+          value={data ? formatCount(data.achievementsUnlocked) : "-"}
           hint={data ? `of ${formatCount(data.achievementsTotal)} read` : ""}
         />
         <StatCard
           label="Completion"
-          value={data ? formatPercent(data.completionPercent) : "—"}
+          value={data ? formatPercent(data.completionPercent) : "-"}
           hint="across read games"
           bar={data?.completionPercent ?? null}
         />
         <StatCard
           label="Perfect games"
-          value={data ? formatCount(data.gamesPerfect) : "—"}
+          value={data ? formatCount(data.gamesPerfect) : "-"}
           hint="100% achievements"
         />
       </section>
@@ -77,13 +78,10 @@ export function DashboardScreen() {
                         className="group flex items-center gap-3 rounded-lg px-2 py-1.5 -mx-2 transition-colors hover:bg-surface-2/70"
                       >
                         {game.iconUrl ? (
-                          <img
+                          <SafeImage
                             src={game.iconUrl}
-                            alt=""
-                            width={32}
-                            height={32}
-                            loading="lazy"
                             className="size-8 shrink-0 rounded border border-line"
+                            fallbackClassName="rounded"
                           />
                         ) : (
                           <div className="size-8 shrink-0 rounded border border-line bg-surface-3" />
@@ -115,7 +113,7 @@ export function DashboardScreen() {
             <CardHeader>
               <CardTitle>Recent unlocks</CardTitle>
               <CardDescription>
-                Unlocks Seikai observed, with the time it saw them — not when the game awarded them.
+                Unlocks Seikai observed, with the time it saw them - not when the game awarded them.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -124,13 +122,10 @@ export function DashboardScreen() {
                   {data.recentUnlocks.map((unlock) => (
                     <li key={`${unlock.appid}-${unlock.apiName}`} className="flex items-center gap-3">
                       {unlock.iconUrl ? (
-                        <img
+                        <SafeImage
                           src={unlock.iconUrl}
-                          alt=""
-                          width={32}
-                          height={32}
-                          loading="lazy"
                           className="size-8 shrink-0 rounded border border-line"
+                          fallbackClassName="rounded"
                         />
                       ) : (
                         <div className="size-8 shrink-0 rounded border border-line bg-surface-3" />

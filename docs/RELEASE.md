@@ -45,7 +45,7 @@ Get-ChildItem apps\desktop\src-tauri\target\release\bundle\nsis
 ```
 
 `scripts/smoke-desktop.ps1` writes a screenshot to `.artifacts/`. It must run in a normal interactive
-session — Chromium/WebView2 cannot start inside heavily sandboxed shells.
+session - Chromium/WebView2 cannot start inside heavily sandboxed shells.
 
 ## Signing (required before public sharing)
 
@@ -72,6 +72,29 @@ Do not ask users to bypass SmartScreen in documentation; sign instead.
   backend, never in the client.
 - Prompts for nothing at install time beyond the install location.
 - Creates its database on first launch at `%APPDATA%\app.seikai.companion\seikai.db`.
+
+## Publishing so the in-app update check works
+
+Seikai checks `https://api.github.com/repos/5tratz/Seikai/releases/latest` a few seconds after launch
+and shows a reminder when the published tag is newer than the running version. It never downloads or
+installs anything; the reminder opens the release page in the browser.
+
+Requirements for that check to produce a reminder:
+
+1. **The repository exists and is public**: `https://github.com/5tratz/Seikai`. If it is missing,
+   GitHub answers 404 and the app simply reports "no published release was found".
+2. **A release is published**, not a draft. Drafts are invisible to the API.
+3. **The release has a version tag**, `v0.6.0` or `0.6.0`. The leading `v` is stripped before
+   comparison, and pre-release suffixes (`-beta`) are ignored, so `v0.6.0-beta` compares as `0.6.0`.
+4. **It is not marked "pre-release"**, because `/releases/latest` skips pre-releases. Use the normal
+   release channel for versions you want users to be told about.
+5. The installer is attached to the release so the "Get …" button leads somewhere useful.
+
+Suggested release body: the matching `CHANGELOG.md` section. The app shows the first ~280 characters
+as a one-line preview under the reminder.
+
+Version comparison semantics: dotted numeric segments, padded to equal length, strictly greater wins.
+So `0.5.9 → 0.10.0` is an update, and `0.6.0 → 0.6.0` is not.
 
 ## Status
 

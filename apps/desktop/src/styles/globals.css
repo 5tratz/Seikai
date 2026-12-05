@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   Seikai design tokens — dark-first, restrained violet accent.
+   Seikai design tokens - dark-first, restrained violet accent.
    Defined once here; every screen consumes them through Tailwind utilities.
    --------------------------------------------------------------------------- */
 @theme {
@@ -96,5 +96,11 @@
 
   .hairline {
     border: 1px solid var(--color-line);
+  }
+
+  /* Skip off-screen work: keeps a 1000+ game grid responsive. */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 78px;
   }
 }

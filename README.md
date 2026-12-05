@@ -1,14 +1,14 @@
 # Seikai
 
 A Windows-first desktop companion for Steam achievements: explore your library, understand exactly
-what remains, plan completion, and track progress — **only** where a real data source supports it.
+what remains, plan completion, and track progress - **only** where a real data source supports it.
 
-> **Status: 0.5.0 — live tracking, hunting, statistics, overlay, first game adapter.** Seikai reads
-> your Steam library, achievements, unlock state and rarity, watches the game Steam is running,
-> records sessions, notifies you when an achievement unlocks, shows a compact overlay, tracks pinned
-> goals with manual counters, and reads **Stardew Valley's own save file** for real incremental
-> progress on nine achievements. Other games still show no automatic progress until they get an
-> adapter; see [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md).
+> **Status: 0.7.0 - built-in header, live tracking, hunting, statistics, overlay, first game adapter
+> and update reminders.** Seikai reads your Steam library, achievements, unlock state and rarity,
+> watches the game Steam is running, records sessions, notifies you when an achievement unlocks,
+> shows a compact overlay, reads **Stardew Valley's own save file** for real incremental progress,
+> and checks GitHub for a newer release on launch. See
+> [Development Roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ---
 
@@ -77,7 +77,7 @@ cargo fetch --manifest-path apps/desktop/src-tauri/Cargo.toml
 | Command | Purpose |
 |---|---|
 | `pnpm tauri dev` | Full desktop app with hot reload |
-| `pnpm dev` | Frontend only in a browser (no native calls — the UI shows "Browser preview") |
+| `pnpm dev` | Frontend only in a browser (no native calls - the UI shows "Browser preview") |
 | `pnpm build` | Type-check and build the web bundle |
 | `pnpm typecheck` | `tsc --noEmit` |
 | `pnpm test` | Frontend unit tests (Vitest) |

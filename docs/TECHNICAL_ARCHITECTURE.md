@@ -1,6 +1,6 @@
 # Technical Architecture
 
-Status: 0.2.0 — Steam data is live through a local key. The hosted backend described below is
+Status: 0.2.0 - Steam data is live through a local key. The hosted backend described below is
 **deferred** (see [AUTHENTICATION.md](AUTHENTICATION.md)); no server exists today.
 
 ## 1. Shape
@@ -28,7 +28,7 @@ It also means tracking keeps working while the window is hidden or the UI is bus
 ### Why there is no backend (yet)
 
 The M0 blueprint called for one, for two reasons: server-side OpenID verification, and keeping the
-Steam API key out of the distributed client. Local key mode satisfies both without a server — the key
+Steam API key out of the distributed client. Local key mode satisfies both without a server - the key
 is the *user's own*, stored in Windows Credential Manager, and identity comes from Valve's response
 rather than from client input. A hosted login can be added later as an optional path; the Steam
 client and repositories are already independent of how the key was obtained.
@@ -99,7 +99,7 @@ Polling is budgeted, not continuous: nothing is fetched unless a session is open
 
 ## 7. Open questions
 
-- Hosting for the backend (M3) — not yet decided.
+- Hosting for the backend (M3) - not yet decided.
 - Whether to offer a self-host/local-key mode for users who dislike a hosted service (M3 review).
-- First game adapter choice (M6) — decided against the criteria in
+- First game adapter choice (M6) - decided against the criteria in
   [GAME_INTEGRATIONS.md](GAME_INTEGRATIONS.md).

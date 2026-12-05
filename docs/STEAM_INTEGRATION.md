@@ -17,7 +17,7 @@ Sources: [Steam Web API access + OpenID](https://steamcommunity.com/dev),
 - Keys are issued per Steam account at `steamcommunity.com/dev/apikey`.
 - Published limit: **100,000 calls per day per key**. Seikai budgets well below this.
 - Output is JSON by default; `format=json` is explicit in all requests.
-- Steam OpenID is **OpenID 2.0 only** — no OAuth, no OIDC, no client secret.
+- Steam OpenID is **OpenID 2.0 only** - no OAuth, no OIDC, no client secret.
 
 ## Capability matrix
 
@@ -26,7 +26,7 @@ Sources: [Steam Web API access + OpenID](https://steamcommunity.com/dev),
 | Unlock state | `ISteamUserStats/GetPlayerAchievements` | v1 | key + readable game details | `playerstats.achievements[]` → `apiname`, `achieved`, `unlocktime`, `name`, `description` |
 | Definitions | `ISteamUserStats/GetSchemaForGame` | v2 | key | `game.availableGameStats.achievements[]` → `name`, `displayName`, `description`, `hidden`, `icon`, `icongray`, `defaultvalue` |
 | Player stats | `ISteamUserStats/GetUserStatsForGame` | v2 | key, **only** when `has_community_visible_stats` | Developer-defined counters; no achievement mapping |
-| Global rarity | `ISteamUserStats/GetGlobalAchievementPercentagesForApp` | v2 | key | `achievementpercentages.achievements[]` → `name`, `percent` (double 0–100) |
+| Global rarity | `ISteamUserStats/GetGlobalAchievementPercentagesForApp` | v2 | key | `achievementpercentages.achievements[]` → `name`, `percent` (double 0-100) |
 | Library | `IPlayerService/GetOwnedGames` | v1 | key + public game details | `response.game_count`, `games[]` → `appid`, `name`, `playtime_forever`, `playtime_2weeks`, `img_icon_url`, `img_logo_url`, `has_community_visible_stats` |
 | Recent games | `IPlayerService/GetRecentlyPlayedGames` | v1 | key | same game shape, 2-week window |
 | Profile | `ISteamUser/GetPlayerSummaries` | v2 | key | persona, avatar, `communityvisibilitystate`, `profilestate` |
@@ -45,7 +45,7 @@ exposes:
 1. unlock state and an unlock timestamp (authoritative),
 2. achievement definitions,
 3. global rarity,
-4. developer-defined per-game stats — only for games that publish them, with no published mapping
+4. developer-defined per-game stats - only for games that publish them, with no published mapping
    from stat to achievement.
 
 Therefore Seikai's progress model is:
@@ -58,7 +58,7 @@ Therefore Seikai's progress model is:
 | User counter | **Manual** | user-entered, never described as verified |
 | Community/estimate | **Estimate** | clearly labelled, never a fact |
 
-An achievement with no declared source is shown as *no counter available* — never as 0 %.
+An achievement with no declared source is shown as *no counter available* - never as 0 %.
 
 ## Privacy behaviour (verified against the live API, December 2026)
 
@@ -68,10 +68,10 @@ observed failure shapes are specific and must each map to a different UI state:
 | Condition | HTTP | Body |
 |---|---|---|
 | Private game details, achievements | **403** | `{"playerstats":{"error":"Profile is not public","success":false}}` |
-| Private library | **200** | `{"response":{}}` — no `game_count` key at all |
+| Private library | **200** | `{"response":{}}` - no `game_count` key at all |
 | Game without stats | **400** | `{}` |
 | Rejected API key | **403** | plain text, no `playerstats` object |
-| Rate limited | **429** | — |
+| Rate limited | **429** | - |
 
 Because a rejected key and a private profile both return 403, the client distinguishes them by
 payload: a JSON `playerstats.error` means privacy, its absence means the key was refused.

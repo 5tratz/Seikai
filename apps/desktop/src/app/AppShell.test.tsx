@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { AppShell } from "./AppShell";
 
 function renderShell(initialPath = "/") {
-  // The sidebar reads the linked account; without the Tauri runtime that query
-  // fails, which is exactly the state a browser preview is in.
+  // The sidebar reads the linked account and the header checks for updates;
+  // without the Tauri runtime both fail, which is the browser-preview state.
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
@@ -32,7 +32,7 @@ describe("AppShell", () => {
 
     expect(screen.getByRole("navigation", { name: "Main" })).toBeTruthy();
     expect(screen.getByText("dashboard-outlet")).toBeTruthy();
-    expect(screen.getByText("SEIKAI")).toBeTruthy();
+    expect(screen.getAllByText("SEIKAI").length).toBeGreaterThan(0);
   });
 
   it("marks the active rail item for assistive technology", () => {
@@ -43,15 +43,17 @@ describe("AppShell", () => {
     expect(screen.getByText("library-outlet")).toBeTruthy();
   });
 
-  it("names the current section in the top bar", () => {
+  it("names the current section in the header", () => {
     renderShell("/library");
 
     const banner = screen.getByRole("banner");
     expect(within(banner).getByText("Game Library")).toBeTruthy();
   });
 
-  it("keeps the Valve disclaimer visible when no account is linked", () => {
+  it("offers a library search field in the header", () => {
     renderShell();
-    expect(screen.getByText(/not affiliated with valve/i)).toBeTruthy();
+
+    const banner = screen.getByRole("banner");
+    expect(within(banner).getByLabelText("Search your library")).toBeTruthy();
   });
 });

@@ -1,12 +1,12 @@
 # Tracking Engine
 
-Status: **implemented in 0.3.0** — detection, sessions, unlock polling and notifications are live.
+Status: **implemented in 0.3.0** - detection, sessions, unlock polling and notifications are live.
 The per-game adapter contract (M6) is still ahead.
 
 ## Goal
 
 Know which Steam game is running, follow the user's pinned achievements, and record what actually
-changed — without inventing data, injecting into games, or touching anti-cheat.
+changed - without inventing data, injecting into games, or touching anti-cheat.
 
 ## Detection
 
@@ -51,7 +51,7 @@ The UI treats `unlock` as a cache-invalidation signal; it never derives progress
 
 ## Quota behaviour
 
-Idle: zero requests. Tracking: at most one request per poll interval per running game — roughly 30
+Idle: zero requests. Tracking: at most one request per poll interval per running game - roughly 30
 requests per hour at the default. A full library import is one request; a game's achievement schema is
 read only when the user asks.
 
