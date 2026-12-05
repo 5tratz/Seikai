@@ -1,4 +1,4 @@
-﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   BarChart3,
@@ -82,6 +82,25 @@ export function GameDetailsScreen() {
       await queryClient.invalidateQueries({ queryKey: ["achievements", numericAppId] });
       await queryClient.invalidateQueries({ queryKey: ["library"] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+
+      const unlocked = result.unlockState?.unlocked ?? 0;
+      const total = result.unlockState?.total ?? result.schemaAchievements;
+      const fresh = result.unlockState?.newlyUnlocked.length ?? 0;
+
+      pushToast({
+        tone: result.privacyError ? "warning" : "success",
+        title: result.privacyError ? "Achievement list refreshed" : "Achievements refreshed",
+        description: result.privacyError
+          ? "The list and rarity came from Steam; your unlock state is private, so it could not be read."
+          : `${unlocked} of ${total} unlocked${fresh > 0 ? `, ${fresh} new` : ""}.`,
+      });
+    },
+    onError: (error) => {
+      pushToast({
+        tone: "error",
+        title: "Could not refresh achievements",
+        description: describeError(error),
+      });
     },
   });
 
@@ -142,6 +161,13 @@ export function GameDetailsScreen() {
     let unlisten: (() => void) | undefined;
     void listen<number>("tracking://achievements-refreshed", (event) => {
       if (event.payload !== numericAppId) return;
+
+      pushToast({
+        tone: "info",
+        title: "Achievement list imported",
+        description: "Seikai read this game's achievements from Steam when it launched.",
+      });
+
       void queryClient.invalidateQueries({ queryKey: ["achievements", numericAppId] });
       void queryClient.invalidateQueries({ queryKey: ["game", numericAppId] });
     }).then((stop) => {
@@ -237,6 +263,8 @@ export function GameDetailsScreen() {
                 type="button"
                 onClick={() => openStore.mutate()}
                 disabled={openStore.isPending}
+                title="Open the Steam store page"
+                aria-label="Open the Steam store page"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface-0/60 px-3 py-2 text-xs text-ink backdrop-blur transition-colors hover:bg-surface-2 disabled:opacity-60"
               >
                 <ExternalLink className="size-3.5" aria-hidden="true" />
@@ -270,55 +298,36 @@ export function GameDetailsScreen() {
                 onClick={() => toggleWishlist.mutate()}
                 disabled={toggleWishlist.isPending}
                 aria-pressed={inWishlist}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface-0/60 px-3 py-2 text-xs text-ink backdrop-blur transition-colors hover:bg-surface-2 disabled:opacity-60"
+                title={inWishlist ? "Remove from backlog" : "Add to backlog"}
+                aria-label={inWishlist ? "Remove from backlog" : "Add to backlog"}
+                className="inline-flex size-9 items-center justify-center rounded-lg border border-line-strong bg-surface-0/60 text-ink backdrop-blur transition-colors hover:bg-surface-2 disabled:opacity-60"
               >
                 <Star
-                  className={inWishlist ? "size-3.5 fill-accent text-accent" : "size-3.5"}
+                  className={inWishlist ? "size-4 fill-accent text-accent" : "size-4"}
                   aria-hidden="true"
                 />
-                {inWishlist ? "In backlog" : "Add to backlog"}
               </button>
 
               <button
                 type="button"
                 onClick={() => sync.mutate()}
                 disabled={sync.isPending}
-                className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface-0/60 px-3 py-2 text-xs text-ink backdrop-blur transition-colors hover:bg-surface-2 disabled:opacity-60"
+                title={sync.isPending ? "Reading from Steam..." : "Refresh achievements"}
+                aria-label={sync.isPending ? "Reading achievements from Steam" : "Refresh achievements"}
+                className="inline-flex size-9 items-center justify-center rounded-lg border border-line-strong bg-surface-0/60 text-ink backdrop-blur transition-colors hover:bg-surface-2 disabled:opacity-60"
               >
                 {sync.isPending ? (
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <RefreshCw className="size-3.5" aria-hidden="true" />
+                  <RefreshCw className="size-4" aria-hidden="true" />
                 )}
-                {sync.isPending ? "Reading from Steam…" : "Refresh achievements"}
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      {detail.latestUnlock ? (
-        <section className="flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-3">
-          <SafeImage
-            src={detail.latestUnlock.iconUrl}
-            className="size-12 shrink-0 rounded-lg border-2 border-accent/40 object-cover"
-            fallbackClassName="rounded-lg"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="text-[9px] tracking-[0.16em] text-ink-faint uppercase">
-              Latest achievement
-            </p>
-            <p className="truncate text-sm font-medium text-ink">
-              {detail.latestUnlock.displayName}
-            </p>
-            <p className="text-[10px] text-ink-faint">
-              Unlocked {formatDateTime(detail.latestUnlock.unlockedAt)}
-            </p>
-          </div>
-        </section>
-      ) : null}
-
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/70 p-4">
           <p className="text-[10px] tracking-[0.14em] text-ink-faint uppercase">Completion</p>
           <p className="tabular mt-1.5 text-2xl font-semibold text-ink">
@@ -333,9 +342,7 @@ export function GameDetailsScreen() {
             <span className="text-sm text-ink-faint"> / {formatCount(total)}</span>
           </p>
           <p className="mt-2 text-[11px] text-ink-faint">
-            {list.length > 0
-              ? "Unlock state from Steam"
-              : "Read once to see unlock state"}
+            {list.length > 0 ? "Unlock state from Steam" : "Read once to see unlock state"}
           </p>
         </div>
         <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/70 p-4">
@@ -350,6 +357,31 @@ export function GameDetailsScreen() {
           <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
             Achievements are read on demand and cached locally.
           </p>
+        </div>
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/70 p-4">
+          <p className="text-[10px] tracking-[0.14em] text-ink-faint uppercase">
+            Latest achievement
+          </p>
+
+          {detail.latestUnlock ? (
+            <div className="mt-1.5 flex items-center gap-2.5">
+              <SafeImage
+                src={detail.latestUnlock.iconUrl}
+                className="size-9 shrink-0 rounded-md border-2 border-accent/40 object-cover"
+                fallbackClassName="rounded-md"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-[12px] font-medium text-ink">
+                  {detail.latestUnlock.displayName}
+                </p>
+                <p className="text-[9.5px] leading-snug text-ink-faint">
+                  {formatDateTime(detail.latestUnlock.unlockedAt)}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-2 text-[11px] text-ink-faint">Nothing unlocked yet.</p>
+          )}
         </div>
       </section>
 

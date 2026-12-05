@@ -131,6 +131,7 @@ function PinnedRow({ item }: { item: PinnedAchievement }) {
           onClick={() => remove.mutate()}
           disabled={remove.isPending}
           aria-label={`Unpin ${item.displayName}`}
+          title={`Remove ${item.displayName} from Achievement Hunting`}
           className="rounded-lg border border-line px-2 py-1.5 text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-50"
         >
           <PinOff className="size-3.5" aria-hidden="true" />

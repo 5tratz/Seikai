@@ -166,6 +166,16 @@ running build reports against the newest published tag, so any `v0.0.2` or later
 
 ### Changed
 
+- **Refreshing achievements now confirms itself.** A toast reports "Achievements refreshed" with the
+  unlocked count and how many were new; a private profile produces a warning instead of an error, and
+  a failure explains why. The automatic import that follows a game launch also raises a toast.
+- **The four game-page stats sit in one row**, left to right: Completion, Achievements, Last synced,
+  Latest achievement. The latest-achievement card was above the row before.
+- **Game actions are icons.** Store page keeps its label; Steam Hunters, SteamDB, Add to backlog and
+  Refresh achievements are square icon buttons with tooltips and accessible labels.
+- **Achievement rows are tidier.** Bigger icons (48px), and the right side is now a fixed-width
+  column: percentage and a rarity pill on one line, then "of players have this achievement", then the
+  unlock time - instead of four loose right-aligned lines.
 - **Midnight is the default theme again** at the owner's request; an existing choice is preserved.
 - **The header clock was removed** at the owner's request, and the sidebar now shows the version in
   small type under the tagline.

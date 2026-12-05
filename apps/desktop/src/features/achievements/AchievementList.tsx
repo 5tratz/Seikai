@@ -1,4 +1,4 @@
-﻿import { Pin, PinOff } from "lucide-react";
+import { Pin, PinOff } from "lucide-react";
 
 import { cn } from "../../lib/cn";
 import { formatDateTime, RARITY_LABEL } from "../../lib/format";
@@ -14,6 +14,15 @@ export interface LocalProgressView {
   target: number;
   unit: string | null;
 }
+
+/** Pill colours matching the rarity border on the icon. */
+const RARITY_TONE: Record<string, string> = {
+  ultra_rare: "border-[#f5c542]/45 bg-[#f5c542]/10 text-[#f0c74a]",
+  very_rare: "border-[#c084fc]/45 bg-[#c084fc]/10 text-[#c084fc]",
+  rare: "border-[#60a5fa]/45 bg-[#60a5fa]/10 text-[#60a5fa]",
+  uncommon: "border-[#34d399]/45 bg-[#34d399]/10 text-[#34d399]",
+  common: "border-line bg-surface-2/60 text-ink-faint",
+};
 
 export interface AchievementRowProps {
   achievement: Achievement;
@@ -37,17 +46,18 @@ export function AchievementRow({
     : (achievement.iconUrl ?? achievement.iconGrayUrl);
 
   const rarityClass = `rarity-${achievement.rarity ?? "common"}`;
+  const rarityTone = RARITY_TONE[achievement.rarity ?? "common"] ?? RARITY_TONE.common;
 
   return (
     <li className="flex gap-3 py-3">
       <SafeImage
         src={icon}
         className={cn(
-          "size-10 shrink-0 rounded-md border-2 object-cover transition-colors",
+          "size-12 shrink-0 rounded-lg border-2 object-cover transition-colors",
           rarityClass,
           locked && "grayscale",
         )}
-        fallbackClassName={cn("rounded-md", rarityClass)}
+        fallbackClassName={cn("rounded-lg", rarityClass)}
       />
 
       <div className="min-w-0 flex-1">
@@ -89,19 +99,30 @@ export function AchievementRow({
       </div>
 
       <div className="flex shrink-0 items-start gap-2">
-        <div className="w-[164px] text-right">
-          <p className="tabular text-[12px] font-medium text-ink">
-            {achievement.globalPercent === null
-              ? "-"
-              : `${achievement.globalPercent.toFixed(1)}%`}
-          </p>
-          <p className="text-[9.5px] leading-snug text-ink-faint">
-            of players have this achievement
-          </p>
-          <p className="mt-1 text-[10px] text-ink-faint">
-            {achievement.rarity ? RARITY_LABEL[achievement.rarity] : "global"}
-          </p>
-          <p className="mt-0.5 text-[10px] leading-snug text-ink-faint">
+        <div className="hidden w-[190px] text-right sm:block">
+          <div className="flex items-baseline justify-end gap-1.5">
+            <span className="tabular text-[13px] font-semibold text-ink">
+              {achievement.globalPercent === null
+                ? "-"
+                : `${achievement.globalPercent.toFixed(1)}%`}
+            </span>
+
+            {achievement.rarity ? (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[9px] leading-relaxed",
+                  rarityTone,
+                )}
+              >
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                {RARITY_LABEL[achievement.rarity]}
+              </span>
+            ) : null}
+          </div>
+
+          <p className="mt-0.5 text-[9px] text-ink-faint">of players have this achievement</p>
+
+          <p className="mt-1 text-[9.5px] text-ink-faint">
             {achievement.isUnlocked
               ? `Unlocked ${formatDateTime(achievement.unlockedAt)}`
               : "Locked"}
@@ -115,6 +136,7 @@ export function AchievementRow({
             disabled={pinPending}
             aria-pressed={pinned}
             aria-label={`${pinned ? "Unpin" : "Pin"} ${achievement.displayName || achievement.apiName}`}
+            title={pinned ? "Remove from Achievement Hunting" : "Pin to Achievement Hunting"}
             className={cn(
               "rounded-md border p-1.5 transition-colors disabled:opacity-40",
               pinned
