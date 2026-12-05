@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
+import { usePinToggle } from "../../hooks/usePinToggle";
 import { formatPercent } from "../../lib/format";
 import { describeError } from "../../services/system";
 import { getAchievements, getGame } from "../../services/steam";
@@ -56,6 +57,7 @@ export function AchievementsScreen() {
   const list = achievements.data ?? [];
   const visible = useMemo(() => list.filter((item) => matches(item, filter)), [list, filter]);
   const unlocked = list.filter((item) => item.isUnlocked).length;
+  const pinToggle = usePinToggle(numericAppId);
 
   return (
     <Screen
@@ -110,7 +112,12 @@ export function AchievementsScreen() {
         />
       ) : (
         <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/50 px-4">
-          <AchievementList achievements={visible} />
+          <AchievementList
+            achievements={visible}
+            pinnedSet={pinToggle.pinnedSet}
+            onTogglePin={(apiName) => pinToggle.toggle.mutate(apiName)}
+            pinPending={pinToggle.toggle.isPending}
+          />
         </div>
       )}
     </Screen>

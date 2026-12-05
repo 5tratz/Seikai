@@ -3,6 +3,48 @@
 All notable changes are recorded here. Versions follow [SemVer](https://semver.org/); the app is
 pre-1.0 until M10 completes.
 
+## [0.3.0] — live tracking, hunting, statistics — 2026-12-05
+
+### Added
+
+- **Running game detection** from `HKCU\Software\Valve\Steam\RunningAppID`, with the app id logged
+  into a session row. Detection failure is a normal state, not an error.
+- **Session lifecycle**: sessions open on game start, close on exit, replacement or app shutdown;
+  sessions left open by a crash are closed on the next launch (`app_closed`).
+- **Quota-aware unlock polling**: one `GetPlayerAchievements` call per interval (default 120 s,
+  configurable 60/120/300 s) while a game is running, never while idle.
+- **Unlock notifications** through Windows toast, with an on/off preference.
+- **Tauri events** (`tracking://state`, `session-started`, `session-ended`, `unlock`,
+  `engine-error`) consumed by the UI to invalidate only what changed.
+- **Achievement hunting**: pin/unpin from the game page or explorer, per-achievement notes, and
+  manual counters with a unit and target. Manual progress is labelled manual everywhere.
+- **Statistics**: completion distribution, rarest unlocks by global percentage, playtime leaders and
+  12 weeks of unlock activity.
+- **History**: unlocks and sessions grouped by day; unlock times are observation times and say so.
+- **Wishlist**: local, private, add from a game page, remove from the list.
+- **Settings**: tracking and notification toggles alongside API key replacement.
+- **Schema migration 0003**: `app_setting` key/value table.
+
+### Changed
+
+- `Live Tracking`, `Achievement Hunting`, `Statistics`, `Wishlist` and `History` screens replace their
+  "not built yet" placeholders.
+- Version is 0.3.0 across app, installer and Cargo metadata.
+
+### Tests
+
+18 Rust unit tests (settings, sessions, orphan recovery, pinning, manual counters, wishlist,
+statistics, migrations, schema, cascades, WAL reopen), 14 frontend tests, and 4 live API
+integration tests.
+
+### Notes
+
+- Chart rendering is CSS-based rather than Recharts: it needs no runtime dependency, and the shapes
+  are simple bars. Revisit if richer visualisations land in M9.
+- Windows toasts from an unpackaged development build may not appear; the installed app registers its
+  AppUserModelID correctly.
+- The compact overlay is still outstanding (M8).
+
 ## [0.2.0] — real Steam data — 2026-12-05
 
 The first version that shows a real Steam library. It replaces the planned hosted-login milestone

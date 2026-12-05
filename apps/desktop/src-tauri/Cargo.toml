@@ -1,6 +1,6 @@
 [package]
 name = "seikai"
-version = "0.2.0"
+version = "0.3.0"
 description = "Seikai — a Steam achievement companion for discovery, planning and live progress tracking"
 authors = ["Ryan M"]
 edition = "2024"
@@ -33,6 +33,14 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 
 # Windows Credential Manager (DPAPI-backed) for the user's own Steam API key.
 keyring = "4"
+
+# Detecting the running Steam game from HKCU\Software\Valve\Steam\RunningAppID.
+winreg = "0.56"
+
+# Desktop notifications when an achievement unlocks while tracking.
+tauri-plugin-notification = "2"
+
+tokio = { version = "1", features = ["time"] }
 
 [profile.release]
 codegen-units = 1

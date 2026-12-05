@@ -75,10 +75,10 @@ Do not ask users to bypass SmartScreen in documentation; sign instead.
 
 ## Status
 
-0.2.0 ships a working companion for **discovery and completion review**: connect with your own Steam
-Web API key, browse your library with playtime and completion, open a game's achievements with
-rarity and unlock state, and see dashboard totals and recent unlocks. Screens for live tracking,
-statistics, wishlist and history are labelled "Not built yet".
+0.3.0 is a working companion for **discovery, tracking and completion review**: connect with your own
+Steam Web API key, browse your library, open achievement lists with rarity and unlock state, watch the
+running game with live session tracking and unlock notifications, pin goals with manual counters, and
+review statistics, history and a wishlist.
 
-Worth sharing with friends now. For a wide public release, wait for code signing (M10) and the
-tracking milestones (M5–M8).
+Still ahead: a per-game progress adapter (M6), the compact overlay (M8), and signing plus updates
+(M10). Worth sharing with friends now.

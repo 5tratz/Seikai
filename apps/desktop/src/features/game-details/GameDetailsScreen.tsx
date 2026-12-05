@@ -1,14 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, RefreshCw, Trophy } from "lucide-react";
+import { ArrowLeft, Loader2, RefreshCw, Star, Trophy } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { CompletionBar } from "../../components/CompletionBar";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
+import { usePinToggle } from "../../hooks/usePinToggle";
 import { formatCount, formatDate, formatPercent, formatPlaytime } from "../../lib/format";
 import { describeError } from "../../services/system";
 import { getAchievements, getGame, syncGame } from "../../services/steam";
+import { addToWishlist, getWishlist, removeFromWishlist } from "../../services/app";
 import { AchievementList } from "../achievements/AchievementList";
 
 export function GameDetailsScreen() {
@@ -37,6 +39,24 @@ export function GameDetailsScreen() {
       await queryClient.invalidateQueries({ queryKey: ["achievements", numericAppId] });
       await queryClient.invalidateQueries({ queryKey: ["library"] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+  });
+
+  const pinToggle = usePinToggle(numericAppId);
+
+  const wishlist = useQuery({ queryKey: ["wishlist"], queryFn: getWishlist });
+  const inWishlist = wishlist.data?.some((item) => item.appid === numericAppId) ?? false;
+
+  const toggleWishlist = useMutation({
+    mutationFn: async () => {
+      if (inWishlist) {
+        await removeFromWishlist(numericAppId);
+      } else {
+        await addToWishlist(numericAppId);
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["wishlist"] });
     },
   });
 
@@ -101,19 +121,35 @@ export function GameDetailsScreen() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => sync.mutate()}
-              disabled={sync.isPending}
-              className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-line-strong bg-surface-0/60 px-3 py-2 text-xs text-ink backdrop-blur transition-colors hover:bg-surface-2 disabled:opacity-60"
-            >
-              {sync.isPending ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <RefreshCw className="size-3.5" aria-hidden="true" />
-              )}
-              {sync.isPending ? "Reading from Steam…" : "Refresh achievements"}
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => toggleWishlist.mutate()}
+                disabled={toggleWishlist.isPending}
+                aria-pressed={inWishlist}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface-0/60 px-3 py-2 text-xs text-ink backdrop-blur transition-colors hover:bg-surface-2 disabled:opacity-60"
+              >
+                <Star
+                  className={inWishlist ? "size-3.5 fill-accent text-accent" : "size-3.5"}
+                  aria-hidden="true"
+                />
+                {inWishlist ? "On wishlist" : "Wishlist"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => sync.mutate()}
+                disabled={sync.isPending}
+                className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface-0/60 px-3 py-2 text-xs text-ink backdrop-blur transition-colors hover:bg-surface-2 disabled:opacity-60"
+              >
+                {sync.isPending ? (
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <RefreshCw className="size-3.5" aria-hidden="true" />
+                )}
+                {sync.isPending ? "Reading from Steam…" : "Refresh achievements"}
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -188,7 +224,12 @@ export function GameDetailsScreen() {
             </p>
           </div>
         ) : (
-          <AchievementList achievements={list} />
+          <AchievementList
+            achievements={list}
+            pinnedSet={pinToggle.pinnedSet}
+            onTogglePin={(apiName) => pinToggle.toggle.mutate(apiName)}
+            pinPending={pinToggle.toggle.isPending}
+          />
         )}
       </section>
     </div>

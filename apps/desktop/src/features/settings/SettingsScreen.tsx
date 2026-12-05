@@ -1,12 +1,14 @@
 import { KeyRound, Loader2 } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
+import { Toggle } from "../../components/ui/toggle";
 import { useAccount } from "../../hooks/useAccount";
 import { describeError } from "../../services/system";
 import { linkAccount, syncLibrary } from "../../services/steam";
+import { getTrackingState, setNotifyUnlocks, setTrackingEnabled } from "../../services/app";
 
 export function SettingsScreen() {
   const account = useAccount();
@@ -29,6 +31,15 @@ export function SettingsScreen() {
     },
   });
 
+  const tracking = useQuery({ queryKey: ["tracking", "state"], queryFn: getTrackingState });
+
+  const updateTracking = useMutation({
+    mutationFn: async (action: () => Promise<unknown>) => action(),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["tracking"] });
+    },
+  });
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!apiKey.trim() || !identifier) return;
@@ -40,7 +51,7 @@ export function SettingsScreen() {
     <Screen
       eyebrow="System"
       title="Settings"
-      description="Connection details and local data controls. Tracking preferences, notifications and the overlay arrive in later milestones."
+      description="Connection details, tracking behaviour and local data. The overlay and retention controls arrive in a later milestone."
     >
       <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
         <div className="flex items-center gap-2">
@@ -92,13 +103,37 @@ export function SettingsScreen() {
         {replaceKey.error ? <ErrorPanel message={describeError(replaceKey.error)} /> : null}
       </section>
 
+      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 px-5 py-3">
+        <h2 className="pt-2 text-sm font-medium text-ink">Live tracking</h2>
+        <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-ink-dim">
+          Seikai watches which game Steam reports as running and refreshes unlock state on a slow
+          cadence. Detection and cadence are explained on the Live Tracking screen.
+        </p>
+
+        <Toggle
+          label="Track running games"
+          description="Only reads the app id Steam publishes; never touches game memory."
+          checked={tracking.data?.enabled ?? true}
+          disabled={!tracking.data || updateTracking.isPending}
+          onChange={(next) => updateTracking.mutate(() => setTrackingEnabled(next))}
+        />
+
+        <Toggle
+          label="Notify on unlock"
+          description="A Windows notification when a new achievement is observed."
+          checked={tracking.data?.notifyUnlocks ?? true}
+          disabled={!tracking.data || updateTracking.isPending}
+          onChange={(next) => updateTracking.mutate(() => setNotifyUnlocks(next))}
+        />
+      </section>
+
       <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/40 p-5">
         <h2 className="text-sm font-medium text-ink">Not implemented yet</h2>
         <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-dim">
-          <li>Polling cadence and API budget controls — M5</li>
-          <li>Notification rules — M8</li>
-          <li>Overlay position, size and opacity — M8</li>
+          <li>Compact overlay window — M8</li>
           <li>Retention limits and data export — M9</li>
+          <li>Light theme — M9</li>
+          <li>Automatic updates — M10</li>
         </ul>
       </section>
     </Screen>

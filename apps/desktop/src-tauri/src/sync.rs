@@ -151,6 +151,17 @@ pub async fn sync_library_with(
     })
 }
 
+/// Reads only the player's unlock state. Used by the tracking loop, which must
+/// stay cheap: one request per poll instead of a full schema refresh.
+pub async fn fetch_player_achievements(
+    client: &SteamClient,
+    steamid64: &str,
+    appid: i64,
+) -> Result<Vec<crate::steam::models::PlayerAchievement>, SteamError> {
+    let player = client.player_achievements(steamid64, appid).await?;
+    Ok(player.achievements)
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameSync {

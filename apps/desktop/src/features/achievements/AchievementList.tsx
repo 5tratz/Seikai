@@ -1,10 +1,24 @@
+import { Pin, PinOff } from "lucide-react";
+
 import { cn } from "../../lib/cn";
 import { formatDate, RARITY_LABEL } from "../../lib/format";
 import type { Achievement } from "../../types/steam";
 import { ProvenanceBadge } from "../../components/ProvenanceBadge";
 import { Badge } from "../../components/ui/badge";
 
-export function AchievementRow({ achievement }: { achievement: Achievement }) {
+export interface AchievementRowProps {
+  achievement: Achievement;
+  pinned?: boolean;
+  onTogglePin?: (apiName: string) => void;
+  pinPending?: boolean;
+}
+
+export function AchievementRow({
+  achievement,
+  pinned = false,
+  onTogglePin,
+  pinPending = false,
+}: AchievementRowProps) {
   const locked = !achievement.isUnlocked;
   const hideDescription = achievement.isHidden && locked;
   const icon = locked
@@ -49,28 +63,70 @@ export function AchievementRow({ achievement }: { achievement: Achievement }) {
         </p>
       </div>
 
-      <div className="shrink-0 text-right">
-        <p className="tabular text-[11px] text-ink-dim">
-          {achievement.globalPercent === null
-            ? "—"
-            : `${achievement.globalPercent.toFixed(1)}%`}
-        </p>
-        <p className="text-[10px] text-ink-faint">
-          {achievement.rarity ? RARITY_LABEL[achievement.rarity] : "global"}
-        </p>
-        <p className="mt-0.5 text-[10px] text-ink-faint">
-          {achievement.isUnlocked ? formatDate(achievement.unlockedAt) : "Locked"}
-        </p>
+      <div className="flex shrink-0 items-start gap-2">
+        <div className="text-right">
+          <p className="tabular text-[11px] text-ink-dim">
+            {achievement.globalPercent === null
+              ? "—"
+              : `${achievement.globalPercent.toFixed(1)}%`}
+          </p>
+          <p className="text-[10px] text-ink-faint">
+            {achievement.rarity ? RARITY_LABEL[achievement.rarity] : "global"}
+          </p>
+          <p className="mt-0.5 text-[10px] text-ink-faint">
+            {achievement.isUnlocked ? formatDate(achievement.unlockedAt) : "Locked"}
+          </p>
+        </div>
+
+        {onTogglePin ? (
+          <button
+            type="button"
+            onClick={() => onTogglePin(achievement.apiName)}
+            disabled={pinPending}
+            aria-pressed={pinned}
+            aria-label={`${pinned ? "Unpin" : "Pin"} ${achievement.displayName || achievement.apiName}`}
+            className={cn(
+              "rounded-md border p-1.5 transition-colors disabled:opacity-40",
+              pinned
+                ? "border-accent/40 bg-accent-soft text-accent-bright"
+                : "border-line text-ink-faint hover:bg-surface-2 hover:text-ink",
+            )}
+          >
+            {pinned ? (
+              <PinOff className="size-3.5" aria-hidden="true" />
+            ) : (
+              <Pin className="size-3.5" aria-hidden="true" />
+            )}
+          </button>
+        ) : null}
       </div>
     </li>
   );
 }
 
-export function AchievementList({ achievements }: { achievements: Achievement[] }) {
+export interface AchievementListProps {
+  achievements: Achievement[];
+  pinnedSet?: Set<string>;
+  onTogglePin?: (apiName: string) => void;
+  pinPending?: boolean;
+}
+
+export function AchievementList({
+  achievements,
+  pinnedSet,
+  onTogglePin,
+  pinPending,
+}: AchievementListProps) {
   return (
     <ul className="divide-y divide-line">
       {achievements.map((achievement) => (
-        <AchievementRow key={achievement.apiName} achievement={achievement} />
+        <AchievementRow
+          key={achievement.apiName}
+          achievement={achievement}
+          pinned={pinnedSet?.has(achievement.apiName) ?? false}
+          onTogglePin={onTogglePin}
+          pinPending={pinPending}
+        />
       ))}
     </ul>
   );

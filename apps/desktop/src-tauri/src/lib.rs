@@ -10,6 +10,7 @@ pub mod repo;
 mod state;
 pub mod steam;
 pub mod sync;
+pub mod tracking;
 
 pub use database::Database;
 pub use steam::{SteamClient, SteamError};
@@ -25,6 +26,7 @@ pub fn run() {
     init_tracing();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let data_dir = app
                 .path()
@@ -45,13 +47,20 @@ pub fn run() {
                 .migrate()
                 .map_err(|error| format!("could not migrate the local database: {error}"))?;
 
+            // A previous run may have been killed mid-session; close those rows
+            // rather than showing a session that never ends.
+            let closed = repo::close_orphan_sessions(&db, "app_closed")
+                .map_err(|error| format!("could not recover sessions: {error}"))?;
+
             tracing::info!(
                 path = %db_path.display(),
                 schema_version,
+                recovered_sessions = closed,
                 "local database ready"
             );
 
             app.manage(AppState::new(db));
+            tracking::spawn(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -66,6 +75,22 @@ pub fn run() {
             commands::steam::get_game,
             commands::steam::get_achievements,
             commands::steam::get_dashboard,
+            commands::tracking::get_tracking_state,
+            commands::tracking::set_tracking_enabled,
+            commands::tracking::set_poll_seconds,
+            commands::tracking::set_notify_unlocks,
+            commands::tracking::get_sessions,
+            commands::tracking::get_history,
+            commands::tracking::get_today_playtime,
+            commands::insights::pin_achievement,
+            commands::insights::unpin_achievement,
+            commands::insights::list_pinned,
+            commands::insights::set_manual_counter,
+            commands::insights::set_achievement_note,
+            commands::insights::get_statistics,
+            commands::insights::get_wishlist,
+            commands::insights::add_to_wishlist,
+            commands::insights::remove_from_wishlist,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start the Seikai desktop runtime");

@@ -1,0 +1,103 @@
+/** Shapes for tracking, hunting, statistics, history and wishlist. */
+
+export interface CurrentGame {
+  appid: number;
+  name: string;
+  startedAt: number;
+  sessionId: number;
+}
+
+export interface TrackingState {
+  enabled: boolean;
+  pollSeconds: number;
+  notifyUnlocks: boolean;
+  current: CurrentGame | null;
+}
+
+export interface SessionRecord {
+  id: number;
+  appid: number;
+  gameName: string;
+  startedAt: number;
+  endedAt: number | null;
+  durationSec: number | null;
+  detectionSource: string;
+}
+
+export interface HistoryEntry {
+  kind: "unlock" | "session";
+  appid: number;
+  appName: string;
+  title: string;
+  detail: string | null;
+  iconUrl: string | null;
+  occurredAt: number;
+}
+
+export interface PinnedAchievement {
+  appid: number;
+  appName: string;
+  apiName: string;
+  displayName: string;
+  description: string;
+  iconUrl: string | null;
+  iconGrayUrl: string | null;
+  isUnlocked: boolean;
+  unlockedAt: number | null;
+  globalPercent: number | null;
+  manualCurrent: number | null;
+  manualTarget: number | null;
+  manualUnit: string | null;
+  targetNote: string | null;
+  sortOrder: number;
+}
+
+export interface Bucket {
+  label: string;
+  count: number;
+}
+
+export interface RarestUnlock {
+  appid: number;
+  appName: string;
+  apiName: string;
+  displayName: string;
+  iconUrl: string | null;
+  globalPercent: number;
+  unlockedAt: number | null;
+}
+
+export interface PlaytimeEntry {
+  appid: number;
+  name: string;
+  iconUrl: string | null;
+  minutes: number;
+}
+
+export interface WeekPoint {
+  label: string;
+  count: number;
+}
+
+export interface Statistics {
+  gamesOwned: number;
+  gamesTracked: number;
+  gamesPerfect: number;
+  achievementsTotal: number;
+  achievementsUnlocked: number;
+  completionPercent: number | null;
+  distribution: Bucket[];
+  rarest: RarestUnlock[];
+  topPlaytime: PlaytimeEntry[];
+  unlocksByWeek: WeekPoint[];
+}
+
+export interface WishlistItem {
+  appid: number;
+  name: string;
+  iconUrl: string | null;
+  headerUrl: string;
+  addedAt: number;
+  note: string | null;
+  isOwned: boolean;
+}

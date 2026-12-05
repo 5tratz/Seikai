@@ -12,6 +12,10 @@ use crate::database::Database;
 use crate::error::AppError;
 use crate::steam::models::{GlobalAchievement, OwnedGame, PlayerAchievement, SchemaAchievement};
 
+mod extras;
+
+pub use extras::*;
+
 pub fn now_unix() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -19,7 +23,7 @@ pub fn now_unix() -> i64 {
         .unwrap_or(0)
 }
 
-fn icon_url(appid: i64, hash: Option<&str>) -> Option<String> {
+pub(crate) fn icon_url(appid: i64, hash: Option<&str>) -> Option<String> {
     hash.map(|hash| {
         format!(
             "https://media.steampowered.com/steamcommunity/public/images/apps/{appid}/{hash}.jpg"
@@ -27,7 +31,7 @@ fn icon_url(appid: i64, hash: Option<&str>) -> Option<String> {
     })
 }
 
-fn header_url(appid: i64) -> String {
+pub(crate) fn header_url(appid: i64) -> String {
     format!("https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/header.jpg")
 }
 

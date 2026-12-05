@@ -1,9 +1,12 @@
 import { Outlet } from "react-router-dom";
 
+import { useTrackingEvents } from "../hooks/useTrackingEvents";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 
 export function AppShell() {
+  useTrackingEvents();
+
   return (
     <div className="flex h-full min-h-0">
       <Sidebar />

@@ -21,6 +21,11 @@ pub const MIGRATIONS: &[Migration] = &[
         description: "store the Steam avatar as an absolute URL",
         sql: include_str!("../../migrations/0002_account_avatar_url.sql"),
     },
+    Migration {
+        version: 3,
+        description: "app settings key/value table",
+        sql: include_str!("../../migrations/0003_app_settings.sql"),
+    },
 ];
 
 /// Schema version an up-to-date database reports in `PRAGMA user_version`.
