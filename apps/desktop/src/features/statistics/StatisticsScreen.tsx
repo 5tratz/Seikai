@@ -178,16 +178,16 @@ export function StatisticsScreen() {
         </div>
 
         {hasSessions ? (
-          <>
+          <div className="min-h-[204px]">
             <PlayActivityChart points={series} />
-            <div className="mt-1 flex justify-between text-[9px] text-ink-faint">
+            <div className="mt-1 flex h-4 justify-between text-[9px] text-ink-faint">
               <span>{series[0] ? dayLabel(series[0].day) : ""}</span>
               <span>{series.length > 2 ? dayLabel(series[Math.floor(series.length / 2)]!.day) : ""}</span>
               <span>{series.at(-1) ? dayLabel(series.at(-1)!.day) : ""}</span>
             </div>
-          </>
+          </div>
         ) : (
-          <p className="py-10 text-center text-xs text-ink-dim">
+          <p className="flex min-h-[204px] items-center justify-center text-center text-xs text-ink-dim">
             No sessions recorded in this range. Start a Steam game while Seikai is running.
           </p>
         )}
@@ -355,8 +355,8 @@ function Kpi({
         <Icon className="size-3.5 text-accent-bright" aria-hidden="true" />
         <p className="text-[10px] tracking-[0.14em] text-ink-faint uppercase">{label}</p>
       </div>
-      <p className="tabular mt-2 text-xl font-semibold text-ink">{value}</p>
-      <p className="mt-1 truncate text-[10px] text-ink-faint">{hint}</p>
+      <p className="tabular mt-2 min-h-[28px] truncate text-xl font-semibold text-ink">{value}</p>
+      <p className="mt-1 h-3 truncate text-[10px] text-ink-faint">{hint}</p>
     </div>
   );
 }
@@ -426,23 +426,25 @@ function ActivityHeatmap({ daily }: { daily: DayActivity[] }) {
   const start = new Date(end);
   start.setUTCDate(start.getUTCDate() - (HEATMAP_DAYS - 1));
 
-  const cells: { day: string; minutes: number }[] = [];
+  // 182 days divides evenly into 26 columns of 7, so the grid is a clean
+  // rectangle instead of a ragged calendar edge.
+  const weeks: { day: string; minutes: number }[][] = [];
+  let column: { day: string; minutes: number }[] = [];
+
   for (let index = 0; index < HEATMAP_DAYS; index += 1) {
     const cursor = new Date(start);
     cursor.setUTCDate(start.getUTCDate() + index);
     const day = isoDay(cursor);
-    cells.push({ day, minutes: byDay.get(day) ?? 0 });
+    column.push({ day, minutes: byDay.get(day) ?? 0 });
+
+    if (column.length === 7) {
+      weeks.push(column);
+      column = [];
+    }
   }
 
-  const leading = (start.getUTCDay() + 6) % 7;
-  const padded: ({ day: string; minutes: number } | null)[] = [
-    ...Array.from({ length: leading }, () => null),
-    ...cells,
-  ];
-
-  const weeks: ({ day: string; minutes: number } | null)[][] = [];
-  for (let index = 0; index < padded.length; index += 7) {
-    weeks.push(padded.slice(index, index + 7));
+  if (column.length > 0) {
+    weeks.push(column);
   }
 
   const levelColour = (minutes: number) => {
@@ -461,21 +463,13 @@ function ActivityHeatmap({ daily }: { daily: DayActivity[] }) {
       >
         {weeks.map((week, weekIndex) => (
           <div key={weekIndex} className="flex flex-col gap-1">
-            {week.map((cell, dayIndex) =>
-              cell ? (
-                <div
-                  key={cell.day}
-                  title={`${cell.day}: ${formatDuration(cell.minutes)}`}
-                  className={`aspect-square w-full rounded-[4px] ${levelColour(cell.minutes)}`}
-                />
-              ) : (
-                <div
-                  key={`blank-${weekIndex}-${dayIndex}`}
-                  className="aspect-square w-full"
-                  aria-hidden="true"
-                />
-              ),
-            )}
+            {week.map((cell) => (
+              <div
+                key={cell.day}
+                title={`${cell.day}: ${formatDuration(cell.minutes)}`}
+                className={`aspect-square w-full rounded-[4px] ${levelColour(cell.minutes)}`}
+              />
+            ))}
           </div>
         ))}
       </div>

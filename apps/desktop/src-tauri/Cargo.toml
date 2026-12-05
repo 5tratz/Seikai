@@ -51,6 +51,9 @@ tauri-plugin-opener = "2"
 # Optional "start with Windows".
 tauri-plugin-autostart = "2"
 
+# Global hotkey for showing and hiding the overlay in game.
+tauri-plugin-global-shortcut = "2"
+
 tokio = { version = "1", features = ["time"] }
 
 [profile.release]

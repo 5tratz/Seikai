@@ -11,8 +11,11 @@ use crate::update::{self, UpdateCheck};
 
 const DISMISSED_KEY: &str = "update.dismissed";
 
-/// Only the project's own GitHub pages may be opened from the app.
-const ALLOWED_PREFIX: &str = "https://github.com/5tratz/";
+/// Only the project's own GitHub pages may be opened from the app. Built from
+/// the repository constant so the owner is named in exactly one place.
+fn allowed_prefix() -> String {
+    format!("https://github.com/{}/", crate::update::REPO_OWNER)
+}
 
 #[tauri::command]
 pub async fn check_for_updates(state: State<'_, AppState>) -> Result<UpdateCheck, AppError> {
@@ -38,7 +41,7 @@ pub fn dismiss_update(state: State<'_, AppState>, version: String) -> Result<(),
 /// never be used to launch an arbitrary page.
 #[tauri::command]
 pub fn open_release_page(app: AppHandle, url: String) -> Result<(), AppError> {
-    if !url.starts_with(ALLOWED_PREFIX) {
+    if !url.starts_with(&allowed_prefix()) {
         return Err(AppError::Internal(
             "Only the project's GitHub pages can be opened from Seikai.".to_string(),
         ));

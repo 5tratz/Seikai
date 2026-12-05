@@ -19,6 +19,7 @@ import { StatisticsScreen } from "../features/statistics/StatisticsScreen";
 import { WishlistScreen } from "../features/wishlist/WishlistScreen";
 import { queryClient } from "../lib/queryClient";
 import { describeError, isTauriRuntime } from "../services/system";
+import { Toasts } from "../components/Toasts";
 import { AppearanceEffects } from "./AppearanceEffects";
 import { AppShell } from "./AppShell";
 
@@ -106,6 +107,7 @@ export function App() {
           </Route>
         </Routes>
       </HashRouter>
+      <Toasts />
     </QueryClientProvider>
   );
 }

@@ -57,11 +57,13 @@ export function WishlistScreen() {
               key={item.appid}
               className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface-1/70"
             >
-              <SafeImage
-                src={item.headerUrl}
-                className="h-24 w-full object-cover opacity-70"
-                fallbackClassName="h-24 w-full border-0"
-              />
+              <div className="aspect-[460/215] w-full overflow-hidden">
+                <SafeImage
+                  src={item.headerUrl}
+                  className="h-full w-full object-cover object-center opacity-80"
+                  fallbackClassName="h-full w-full border-0"
+                />
+              </div>
               <div className="p-3">
                 <div className="flex items-start justify-between gap-2">
                   <Link

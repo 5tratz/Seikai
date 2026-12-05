@@ -142,18 +142,92 @@ export function AchievementList({
   pinPending,
   progress,
 }: AchievementListProps) {
+  const locked = achievements.filter((achievement) => !achievement.isUnlocked);
+  const unlocked = achievements.filter((achievement) => achievement.isUnlocked);
+
   return (
-    <ul className="divide-y divide-line">
-      {achievements.map((achievement) => (
-        <AchievementRow
-          key={achievement.apiName}
-          achievement={achievement}
-          pinned={pinnedSet?.has(achievement.apiName) ?? false}
+    <div>
+      {locked.length > 0 ? (
+        <Group
+          label="Locked"
+          count={locked.length}
+          tone="muted"
+          achievements={locked}
+          pinnedSet={pinnedSet}
           onTogglePin={onTogglePin}
           pinPending={pinPending}
-          progress={progress?.get(achievement.apiName)}
+          progress={progress}
         />
-      ))}
-    </ul>
+      ) : null}
+
+      {unlocked.length > 0 ? (
+        <Group
+          label="Unlocked"
+          count={unlocked.length}
+          tone="verified"
+          achievements={unlocked}
+          pinnedSet={pinnedSet}
+          onTogglePin={onTogglePin}
+          pinPending={pinPending}
+          progress={progress}
+          separated={locked.length > 0}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+interface GroupProps {
+  label: string;
+  count: number;
+  tone: "muted" | "verified";
+  achievements: Achievement[];
+  pinnedSet?: Set<string>;
+  onTogglePin?: (apiName: string) => void;
+  pinPending?: boolean;
+  progress?: Map<string, LocalProgressView>;
+  separated?: boolean;
+}
+
+function Group({
+  label,
+  count,
+  tone,
+  achievements,
+  pinnedSet,
+  onTogglePin,
+  pinPending,
+  progress,
+  separated = false,
+}: GroupProps) {
+  return (
+    <section className={separated ? "mt-2 border-t border-line pt-1" : undefined}>
+      <h3 className="flex items-center gap-2 py-2">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "size-1.5 rounded-full",
+            tone === "verified" ? "bg-verified" : "bg-ink-faint/50",
+          )}
+        />
+        <span className="text-[10px] font-semibold tracking-[0.16em] text-ink-faint uppercase">
+          {label}
+        </span>
+        <span className="tabular text-[10px] text-ink-faint/80">{count}</span>
+      </h3>
+
+      <ul className="divide-y divide-line">
+        {achievements.map((achievement) => (
+          <AchievementRow
+            key={achievement.apiName}
+            achievement={achievement}
+            pinned={pinnedSet?.has(achievement.apiName) ?? false}
+            onTogglePin={onTogglePin}
+            pinPending={pinPending}
+            progress={progress?.get(achievement.apiName)}
+          />
+        ))}
+      </ul>
+    </section>
   );
 }

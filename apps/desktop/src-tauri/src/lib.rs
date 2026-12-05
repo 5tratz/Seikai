@@ -38,6 +38,13 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    commands::overlay::handle_shortcut(app, event.state());
+                })
+                .build(),
+        )
         .setup(|app| {
             let data_dir = app
                 .path()
@@ -79,6 +86,19 @@ pub fn run() {
             app.manage(AppState::new(db));
             tracking::spawn(app.handle().clone());
             commands::overlay::restore(app.handle());
+
+            // Restore the overlay hotkey; a failure here is not fatal.
+            {
+                let state = app.state::<AppState>();
+                let shortcut = repo::setting_get(&state.db, commands::overlay::SETTING_SHORTCUT)
+                    .ok()
+                    .flatten()
+                    .unwrap_or_else(|| commands::overlay::DEFAULT_SHORTCUT.to_string());
+                if let Err(error) = commands::overlay::register_shortcut(app.handle(), &shortcut) {
+                    tracing::warn!(%error, "overlay hotkey could not be registered");
+                }
+            }
+
             tray::create(app.handle())
                 .map_err(|error| format!("could not create the tray icon: {error}"))?;
             Ok(())
@@ -117,6 +137,9 @@ pub fn run() {
             commands::insights::remove_from_wishlist,
             commands::overlay::get_overlay_visible,
             commands::overlay::set_overlay_visible,
+            commands::overlay::get_overlay_prefs,
+            commands::overlay::set_overlay_opacity,
+            commands::overlay::set_overlay_shortcut,
             commands::adapters::get_adapter_status,
             commands::adapters::refresh_local_progress,
             commands::adapters::get_local_progress,

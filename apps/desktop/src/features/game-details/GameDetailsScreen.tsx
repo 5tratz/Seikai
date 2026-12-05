@@ -150,12 +150,15 @@ export function GameDetailsScreen() {
       </Link>
 
       <section className="relative overflow-hidden rounded-[var(--radius-card)] border border-line">
-        <SafeImage
-          src={detail.headerUrl}
-          className="h-44 w-full object-cover opacity-60"
-          fallbackClassName="h-44 w-full border-0"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-surface-0 via-surface-0/70 to-transparent" />
+        <div className="aspect-[3.1/1] max-h-[280px] w-full">
+          <SafeImage
+            src={detail.heroUrl}
+            fallbackSrc={detail.headerUrl}
+            className="h-full w-full object-cover object-center opacity-80"
+            fallbackClassName="h-full w-full border-0"
+          />
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-surface-0 via-surface-0/60 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">

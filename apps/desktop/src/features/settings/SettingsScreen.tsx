@@ -28,10 +28,19 @@ import {
 } from "../../services/update";
 import { exportData, revealExport } from "../../services/data";
 import { getLogInfo, openLogFolder } from "../../services/diagnostics";
+import { PROJECT } from "../../config/project";
+import { pushToast } from "../../stores/toasts";
+import {
+  getOverlayPrefs,
+  setOverlayOpacity,
+  setOverlayShortcut,
+  setOverlayVisible,
+} from "../../services/overlay";
 import { cn } from "../../lib/cn";
 
 const SECTIONS = [
   { id: "appearance", label: "Appearance" },
+  { id: "overlay", label: "Overlay" },
   { id: "connection", label: "Steam connection" },
   { id: "tracking", label: "Live tracking" },
   { id: "language", label: "Language" },
@@ -179,11 +188,90 @@ export function SettingsScreen() {
   const reduceMotion = useAppearanceStore((state) => state.reduceMotion);
   const setReduceMotion = useAppearanceStore((state) => state.setReduceMotion);
 
+  const overlayPrefs = useQuery({ queryKey: ["overlay-prefs"], queryFn: getOverlayPrefs });
+  const [opacityDraft, setOpacityDraft] = useState(72);
+  const [shortcutDraft, setShortcutDraft] = useState("");
+
+  useEffect(() => {
+    if (overlayPrefs.data) {
+      setOpacityDraft(Math.round(overlayPrefs.data.opacity * 100));
+    }
+  }, [overlayPrefs.data]);
+
+  const toggleOverlay = useMutation({
+    mutationFn: (visible: boolean) => setOverlayVisible(visible),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["overlay-prefs"] });
+      await queryClient.invalidateQueries({ queryKey: ["overlay"] });
+    },
+  });
+
+  const changeOpacity = useMutation({
+    mutationFn: (opacity: number) => setOverlayOpacity(opacity),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["overlay-prefs"], data);
+    },
+  });
+
+  const changeShortcut = useMutation({
+    mutationFn: (shortcut: string) => setOverlayShortcut(shortcut),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["overlay-prefs"], data);
+      setShortcutDraft("");
+    },
+  });
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!apiKey.trim() || !identifier) return;
     setMessage(null);
     replaceKey.mutate();
+  }
+
+  /** Manual update check, with a toast that states the outcome. */
+  async function runUpdateCheck() {
+    const result = await update.refetch();
+    const data = result.data;
+
+    if (!data) {
+      pushToast({
+        tone: "error",
+        title: "Could not check for updates",
+        description: describeError(result.error),
+      });
+      return;
+    }
+
+    if (data.updateAvailable) {
+      pushToast({
+        tone: "info",
+        title: `Seikai ${data.latestVersion} is available`,
+        description: "Open the release page to download the new version.",
+      });
+      return;
+    }
+
+    switch (data.status) {
+      case "no_release":
+        pushToast({
+          tone: "warning",
+          title: "No published release found",
+          description: data.message,
+        });
+        break;
+      case "unreachable":
+        pushToast({
+          tone: "error",
+          title: "Could not reach GitHub",
+          description: data.message,
+        });
+        break;
+      default:
+        pushToast({
+          tone: "success",
+          title: `You are on the latest version (${data.currentVersion})`,
+        });
+    }
   }
 
   return (
@@ -363,6 +451,88 @@ export function SettingsScreen() {
           </section>
 
           <section
+            id="overlay"
+            className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5"
+          >
+            <h2 className="text-sm font-medium text-ink">Overlay</h2>
+            <p className="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-ink-dim">
+              A compact panel over your game showing pinned achievements. Works over borderless or
+              windowed games; exclusive fullscreen will cover it.
+            </p>
+
+            <div className="mt-3 divide-y divide-line">
+              <Toggle
+                label="Show overlay"
+                description="Always on top and click-through, so it never blocks the game."
+                checked={overlayPrefs.data?.visible ?? false}
+                disabled={!overlayPrefs.data || toggleOverlay.isPending}
+                onChange={(next) => toggleOverlay.mutate(next)}
+              />
+
+              <div className="py-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[13px] text-ink">Transparency</p>
+                    <p className="mt-0.5 text-[11px] text-ink-faint">
+                      Lower values let more of the game show through.
+                    </p>
+                  </div>
+                  <span className="tabular text-[11px] text-ink-dim">
+                    {Math.round((opacityDraft / 100) * 100)}%
+                  </span>
+                </div>
+
+                <input
+                  type="range"
+                  min={25}
+                  max={95}
+                  step={1}
+                  value={opacityDraft}
+                  aria-label="Overlay opacity"
+                  onChange={(event) => setOpacityDraft(Number(event.target.value))}
+                  onPointerUp={() => changeOpacity.mutate(opacityDraft / 100)}
+                  onKeyUp={() => changeOpacity.mutate(opacityDraft / 100)}
+                  className="mt-3 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-surface-3 accent-[var(--color-accent)]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-end justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="text-[13px] text-ink">Toggle shortcut</p>
+                  <p className="mt-0.5 text-[11px] text-ink-faint">
+                    Global hotkey, for example Ctrl+Shift+O.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    value={shortcutDraft}
+                    onChange={(event) => setShortcutDraft(event.target.value)}
+                    placeholder={overlayPrefs.data?.shortcut ?? "Ctrl+Shift+O"}
+                    aria-label="Overlay shortcut"
+                    spellCheck={false}
+                    className="h-8 w-[150px] rounded-lg border border-line bg-surface-1 px-3 font-mono text-[11px] text-ink placeholder:text-ink-faint/70 focus:border-accent/50 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => changeShortcut.mutate(shortcutDraft.trim())}
+                    disabled={!shortcutDraft.trim() || changeShortcut.isPending}
+                    className="h-8 rounded-lg border border-line-strong px-3 text-[11px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-40"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {changeShortcut.error ? (
+              <div className="mt-2">
+                <ErrorPanel message={describeError(changeShortcut.error)} />
+              </div>
+            ) : null}
+          </section>
+
+          <section
             id="connection"
             className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5"
           >
@@ -402,7 +572,8 @@ export function SettingsScreen() {
 
         {identifier ? (
           <p className="mt-2 text-[11px] text-ink-faint">
-            Validated against <span className="font-mono">{identifier}</span>
+            Validated against the profile you linked:{" "}
+            <span className="font-mono text-ink-dim">{identifier}</span>
           </p>
         ) : null}
 
@@ -486,7 +657,7 @@ export function SettingsScreen() {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => void update.refetch()}
+            onClick={() => void runUpdateCheck()}
             disabled={update.isFetching}
             className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-[11px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
           >
@@ -621,7 +792,7 @@ export function SettingsScreen() {
               </button>
               <button
                 type="button"
-                onClick={() => openRelease.mutate("https://github.com/5tratz/Seikai/issues/new")}
+                onClick={() => openRelease.mutate(PROJECT.issuesUrl)}
                 disabled={openRelease.isPending}
                 className="rounded-lg border border-line px-3 py-1.5 text-[11px] text-ink-dim transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-50"
               >

@@ -134,6 +134,21 @@
   }
 }
 
+@keyframes seikai-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast-in {
+  animation: seikai-toast-in 180ms ease-out;
+}
+
 /* ---------------------------------------------------------------------------
    Appearance: themes, accent colours, density and surface toggles.
    The settings screen writes data attributes on <html>; these rules react.

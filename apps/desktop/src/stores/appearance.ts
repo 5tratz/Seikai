@@ -23,7 +23,7 @@ export interface AppearanceState {
 export const useAppearanceStore = create<AppearanceState>()(
   persist(
     (set) => ({
-      theme: "midnight",
+      theme: "aurora",
       accent: "violet",
       density: "comfortable",
       glass: true,

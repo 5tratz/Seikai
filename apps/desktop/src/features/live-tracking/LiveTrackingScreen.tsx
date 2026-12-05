@@ -58,6 +58,7 @@ export function LiveTrackingScreen() {
     mutationFn: (visible: boolean) => setOverlayVisible(visible),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["overlay"] });
+      await queryClient.invalidateQueries({ queryKey: ["overlay-prefs"] });
     },
   });
 

@@ -21,6 +21,7 @@ export interface LibraryGame {
   name: string;
   iconUrl: string | null;
   headerUrl: string;
+  heroUrl: string;
   playtimeMinutes: number;
   lastPlayedAt: number | null;
   hasCommunityVisibleStats: boolean;

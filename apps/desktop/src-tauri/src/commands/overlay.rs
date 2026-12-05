@@ -6,17 +6,94 @@
 
 use std::time::Duration;
 
-use tauri::{AppHandle, Manager, State};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::error::AppError;
 use crate::repo;
 use crate::state::AppState;
 
 pub const SETTING_OVERLAY: &str = "overlay.enabled";
+pub const SETTING_OPACITY: &str = "overlay.opacity";
+pub const SETTING_SHORTCUT: &str = "overlay.shortcut";
+
+pub const DEFAULT_SHORTCUT: &str = "Ctrl+Shift+O";
+const DEFAULT_OPACITY: f64 = 0.72;
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverlayPrefs {
+    pub visible: bool,
+    pub opacity: f64,
+    pub shortcut: String,
+}
 
 fn overlay_window(app: &AppHandle) -> Result<tauri::WebviewWindow, AppError> {
     app.get_webview_window("overlay")
         .ok_or_else(|| AppError::Internal("the overlay window is not configured".to_string()))
+}
+
+pub fn read_prefs(app: &AppHandle, state: &AppState) -> Result<OverlayPrefs, AppError> {
+    let visible = app
+        .get_webview_window("overlay")
+        .and_then(|window| window.is_visible().ok())
+        .unwrap_or(false);
+
+    let opacity = repo::setting_get(&state.db, SETTING_OPACITY)?
+        .and_then(|value| value.parse::<f64>().ok())
+        .unwrap_or(DEFAULT_OPACITY)
+        .clamp(0.25, 0.95);
+
+    let shortcut = repo::setting_get(&state.db, SETTING_SHORTCUT)?
+        .unwrap_or_else(|| DEFAULT_SHORTCUT.to_string());
+
+    Ok(OverlayPrefs {
+        visible,
+        opacity,
+        shortcut,
+    })
+}
+
+fn notify(app: &AppHandle) {
+    let _ = app.emit("overlay://prefs", ());
+}
+
+/// Shows or hides the overlay. Safe to call from the hotkey handler or the UI.
+pub fn toggle(app: &AppHandle) {
+    let Some(window) = app.get_webview_window("overlay") else {
+        return;
+    };
+
+    let visible = window.is_visible().unwrap_or(false);
+
+    if visible {
+        let _ = window.hide();
+    } else {
+        let _ = window.set_ignore_cursor_events(true);
+        let _ = window.set_always_on_top(true);
+        let _ = window.show();
+    }
+
+    notify(app);
+}
+
+/// Registers the single overlay hotkey, replacing any previous one.
+pub fn register_shortcut(app: &AppHandle, combo: &str) -> Result<(), AppError> {
+    let manager = app.global_shortcut();
+    let _ = manager.unregister_all();
+
+    manager.register(combo).map_err(|error| {
+        AppError::Internal(format!(
+            "Windows rejected the shortcut \"{combo}\": {error}"
+        ))
+    })
+}
+
+pub fn handle_shortcut(app: &AppHandle, state: ShortcutState) {
+    if state == ShortcutState::Pressed {
+        toggle(app);
+    }
 }
 
 #[tauri::command]
@@ -41,7 +118,47 @@ pub fn set_overlay_visible(
     }
 
     repo::setting_set(&state.db, SETTING_OVERLAY, if visible { "1" } else { "0" })?;
+    notify(&app);
     Ok(visible)
+}
+
+#[tauri::command]
+pub fn get_overlay_prefs(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<OverlayPrefs, AppError> {
+    read_prefs(&app, &state)
+}
+
+#[tauri::command]
+pub fn set_overlay_opacity(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    opacity: f64,
+) -> Result<OverlayPrefs, AppError> {
+    let clamped = opacity.clamp(0.25, 0.95);
+    repo::setting_set(&state.db, SETTING_OPACITY, &format!("{clamped:.2}"))?;
+    notify(&app);
+    read_prefs(&app, &state)
+}
+
+#[tauri::command]
+pub fn set_overlay_shortcut(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    shortcut: String,
+) -> Result<OverlayPrefs, AppError> {
+    let trimmed = shortcut.trim().to_string();
+    if trimmed.is_empty() {
+        return Err(AppError::Internal(
+            "the shortcut cannot be empty".to_string(),
+        ));
+    }
+
+    register_shortcut(&app, &trimmed)?;
+    repo::setting_set(&state.db, SETTING_SHORTCUT, &trimmed)?;
+    notify(&app);
+    read_prefs(&app, &state)
 }
 
 /// Re-shows the overlay on launch when the user left it enabled.

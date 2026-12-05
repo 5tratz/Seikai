@@ -35,6 +35,12 @@ pub(crate) fn header_url(appid: i64) -> String {
     format!("https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/header.jpg")
 }
 
+/// Steam's wide hero art, roughly 3:1. Used for banners where header.jpg would be
+/// cropped badly.
+pub(crate) fn hero_url(appid: i64) -> String {
+    format!("https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/library_hero.jpg")
+}
+
 fn visibility_name(state: i32) -> &'static str {
     match state {
         3 => "public",
@@ -176,6 +182,7 @@ pub struct LibraryGame {
     pub name: String,
     pub icon_url: Option<String>,
     pub header_url: String,
+    pub hero_url: String,
     pub playtime_minutes: i64,
     pub last_played_at: Option<i64>,
     pub has_community_visible_stats: bool,
@@ -200,6 +207,7 @@ fn library_from_row(row: &Row<'_>) -> rusqlite::Result<LibraryGame> {
         name: row.get("name")?,
         icon_url: icon_url(appid, icon_hash.as_deref()),
         header_url: header_url(appid),
+        hero_url: hero_url(appid),
         playtime_minutes: row.get("playtime_forever_min")?,
         last_played_at: row.get("last_played_at")?,
         has_community_visible_stats: row.get::<_, i64>("has_community_visible_stats")? != 0,

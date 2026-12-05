@@ -12,6 +12,16 @@ running build reports against the newest published tag, so any `v0.0.2` or later
 
 ### Added
 
+- **Achievements are grouped.** The list now reads as two sections, Locked and Unlocked, each with a
+  count, instead of one mixed column. Filters still apply inside the groups, and a group disappears
+  when nothing matches it. Covered by unit tests.
+- **Outcome notifications for the update check.** Pressing "Check for updates" now raises a toast
+  that states the result: up to date with the running version, a newer release available, no published
+  release yet, or GitHub unreachable. Toasts are transient, dismissible and queue bottom right.
+- **Overlay options.** Transparency from 25 to 95 percent, a configurable global hotkey to show and
+  hide it (default `Ctrl+Shift+O`), and a redesigned panel that shows up to six pinned achievements
+  in one column with their progress. The window is larger so six rows fit without scrolling.
+- **Aurora is the default theme** for new installations; an existing choice is preserved.
 - **Appearance settings**: three themes (Midnight, Aurora, AMOLED true-black), six accent colours,
   comfortable or compact density, and toggles for glass surfaces, background artwork and reduced
   motion. Preferences persist and are applied before first paint to avoid a flash.
@@ -51,6 +61,15 @@ running build reports against the newest published tag, so any `v0.0.2` or later
 
 ### Changed
 
+- **The repository owner is named in one place.** The frontend reads it from `src/config/project.ts`
+  and the backend builds its URL allow-list from the existing constant, so no user name is scattered
+  through the UI. The "validated against" line in Settings comes from the linked account, not from
+  configuration, and updates if a different profile is linked.
+- **Game artwork fits its box.** The game page now uses Steam's wide `library_hero.jpg` with a
+  matching aspect ratio and falls back to `header.jpg`, and wishlist cards use a fixed 460:215 box,
+  so neither is stretched or cropped oddly.
+- **Activity heatmap is a clean rectangle**: 182 days divided into 26 equal columns with no ragged
+  calendar edge, and its card no longer changes height when the range changes.
 - **Connection pill redesigned** in the header: a soft two-line capsule with a slowly breathing
   indicator that is green and labelled Connected while the database answers, red and Offline when it
   does not, and neutral while first connecting. It still opens Settings.
