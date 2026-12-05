@@ -44,6 +44,10 @@ export function AchievementRow({
   const icon = locked
     ? (achievement.iconGrayUrl ?? achievement.iconUrl)
     : (achievement.iconUrl ?? achievement.iconGrayUrl);
+  // If the preferred variant is missing, try the other one before giving up.
+  const alternateIcon = locked
+    ? (achievement.iconUrl ?? achievement.iconGrayUrl)
+    : (achievement.iconGrayUrl ?? achievement.iconUrl);
 
   const rarityClass = `rarity-${achievement.rarity ?? "common"}`;
   const rarityTone = RARITY_TONE[achievement.rarity ?? "common"] ?? RARITY_TONE.common;
@@ -52,6 +56,7 @@ export function AchievementRow({
     <li className="flex gap-3 py-3">
       <SafeImage
         src={icon}
+        fallbackSrc={alternateIcon === icon ? undefined : alternateIcon}
         className={cn(
           "size-12 shrink-0 rounded-lg border-2 object-cover transition-colors",
           rarityClass,
