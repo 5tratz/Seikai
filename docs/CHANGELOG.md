@@ -1,4 +1,4 @@
-# Changelog
+﻿# Changelog
 
 All notable changes are recorded here. Versions follow [SemVer](https://semver.org/); the app is
 pre-1.0 until M10 completes.
