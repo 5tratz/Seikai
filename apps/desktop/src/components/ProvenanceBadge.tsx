@@ -1,4 +1,4 @@
-import { ShieldCheck } from "lucide-react";
+﻿import { ShieldCheck } from "lucide-react";
 
 import { Badge } from "./ui/badge";
 
@@ -7,7 +7,7 @@ import { Badge } from "./ui/badge";
  * values read from a game's own save file are detected; anything typed by the
  * user is manual.
  */
-export function ProvenanceBadge({ source }: { source: "steam" | "local" | "manual" | "demo" }) {
+export function ProvenanceBadge({ source }: { source: "steam" | "local" | "manual" }) {
   if (source === "steam") {
     return (
       <Badge tone="verified">
@@ -21,9 +21,5 @@ export function ProvenanceBadge({ source }: { source: "steam" | "local" | "manua
     return <Badge tone="detected">Detected (local save)</Badge>;
   }
 
-  if (source === "manual") {
-    return <Badge tone="manual">Manual</Badge>;
-  }
-
-  return <Badge tone="accent">Demo data</Badge>;
+  return <Badge tone="manual">Manual</Badge>;
 }

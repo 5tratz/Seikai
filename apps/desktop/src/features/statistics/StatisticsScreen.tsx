@@ -26,7 +26,7 @@ const RANGES: { value: ActivityRange; label: string }[] = [
   { value: "all", label: "All time" },
 ];
 
-const HEATMAP_DAYS = 91;
+const HEATMAP_DAYS = 182;
 
 function dayLabel(day: string): string {
   return parseDay(day).toLocaleDateString("en-GB", {
@@ -242,8 +242,13 @@ export function StatisticsScreen() {
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-medium text-ink">Activity</h2>
-          <span className="text-[10px] text-ink-faint">last {HEATMAP_DAYS} days</span>
+          <div>
+            <h2 className="text-sm font-medium text-ink">Activity</h2>
+            <p className="mt-1 text-[11px] text-ink-faint">
+              One square per day; brighter means more playtime that day.
+            </p>
+          </div>
+          <span className="text-[10px] text-ink-faint">Last 6 months</span>
         </div>
         <ActivityHeatmap daily={data?.daily ?? []} />
       </section>
@@ -450,7 +455,10 @@ function ActivityHeatmap({ daily }: { daily: DayActivity[] }) {
 
   return (
     <div className="mt-4">
-      <div className="flex gap-1 overflow-x-auto pb-1">
+      <div
+        className="grid w-full gap-1"
+        style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}
+      >
         {weeks.map((week, weekIndex) => (
           <div key={weekIndex} className="flex flex-col gap-1">
             {week.map((cell, dayIndex) =>
@@ -458,10 +466,14 @@ function ActivityHeatmap({ daily }: { daily: DayActivity[] }) {
                 <div
                   key={cell.day}
                   title={`${cell.day}: ${formatDuration(cell.minutes)}`}
-                  className={`size-3 rounded-[3px] ${levelColour(cell.minutes)}`}
+                  className={`aspect-square w-full rounded-[4px] ${levelColour(cell.minutes)}`}
                 />
               ) : (
-                <div key={`blank-${weekIndex}-${dayIndex}`} className="size-3" />
+                <div
+                  key={`blank-${weekIndex}-${dayIndex}`}
+                  className="aspect-square w-full"
+                  aria-hidden="true"
+                />
               ),
             )}
           </div>

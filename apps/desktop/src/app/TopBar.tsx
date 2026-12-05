@@ -1,5 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Copy, Minus, Search, Square, X } from "lucide-react";
+import { Copy, Database, Minus, Search, Square, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -7,8 +7,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useClock } from "../hooks/useClock";
 import { useT } from "../i18n/useT";
 import { cn } from "../lib/cn";
-import { getTrackingState } from "../services/app";
-import { isTauriRuntime } from "../services/system";
+import { getDatabaseHealth, isTauriRuntime } from "../services/system";
 import { findNavItem, sectionKey } from "./navigation";
 
 /**
@@ -28,11 +27,12 @@ export function TopBar() {
   const section = findNavItem(pathname);
   const SectionIcon = section?.icon;
 
-  const tracking = useQuery({
-    queryKey: ["tracking", "state"],
-    queryFn: getTrackingState,
-    refetchInterval: 15_000,
-    staleTime: 5_000,
+  const health = useQuery({
+    queryKey: ["system", "database-health"],
+    queryFn: getDatabaseHealth,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    retry: false,
   });
 
   useEffect(() => {
@@ -83,7 +83,8 @@ export function TopBar() {
     }
   }
 
-  const currentGame = tracking.data?.current ?? null;
+  const connected = health.isSuccess;
+  const failed = health.isError;
   const time = clock.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 
   return (
@@ -150,36 +151,48 @@ export function TopBar() {
           onClick={() => navigate("/settings")}
           title={t("header.openSettings")}
           className={cn(
-            "group flex items-center gap-2 rounded-full border px-2.5 py-1 transition-colors",
-            "border-white/[0.06] bg-gradient-to-b from-white/[0.07] to-white/[0.02]",
-            "shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
-            "hover:border-white/15 hover:from-white/[0.1] hover:to-white/[0.03]",
+            "group flex items-center gap-2.5 rounded-xl border py-1.5 pr-2.5 pl-2 transition-colors",
+            connected
+              ? "border-verified/25 bg-verified/[0.06] hover:border-verified/40"
+              : failed
+                ? "border-danger/30 bg-danger/[0.08] hover:border-danger/50"
+                : "border-line bg-surface-1/60",
           )}
         >
-          <span className="relative flex size-2 items-center justify-center">
-            {currentGame ? (
-              <>
-                <span
-                  aria-hidden="true"
-                  className="absolute size-2.5 animate-ping rounded-full bg-accent-bright/40"
-                />
-                <span className="size-1.5 rounded-full bg-accent-bright shadow-[0_0_6px_rgba(167,139,250,0.8)]" />
-              </>
-            ) : (
-              <>
-                <span
-                  aria-hidden="true"
-                  className="absolute size-2.5 rounded-full bg-verified/25 blur-[2px]"
-                />
-                <span className="size-1.5 rounded-full bg-verified shadow-[0_0_6px_rgba(52,211,153,0.7)]" />
-              </>
-            )}
+          <span className="relative flex size-6 items-center justify-center">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "pulse-ring absolute size-3 rounded-full",
+                connected ? "bg-verified/60" : failed ? "bg-danger/60" : "bg-ink-faint/30",
+              )}
+            />
+            <span
+              className={cn(
+                "size-2 rounded-full",
+                connected ? "bg-verified" : failed ? "bg-danger" : "bg-ink-faint",
+              )}
+            />
           </span>
-          <span className="max-w-[190px] truncate text-[10px] font-medium tracking-wide text-ink-dim">
-            {currentGame
-              ? t("header.tracking", { game: currentGame.name })
-              : t("header.localDatabase")}
+
+          <span className="text-left leading-tight">
+            <span className="block text-[10px] font-semibold tracking-wide text-ink">
+              {t("header.localDatabase")}
+            </span>
+            <span
+              className={cn(
+                "block text-[9px]",
+                connected ? "text-verified" : failed ? "text-danger" : "text-ink-faint",
+              )}
+            >
+              {connected ? "Connected" : failed ? "Offline" : "Connecting"}
+            </span>
           </span>
+
+          <Database
+            className={cn("size-4", connected ? "text-verified/70" : "text-ink-faint/70")}
+            aria-hidden="true"
+          />
         </button>
 
         {isTauriRuntime() ? (

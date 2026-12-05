@@ -38,7 +38,6 @@ const SECTIONS = [
   { id: "updates", label: "Updates" },
   { id: "data", label: "Your data" },
   { id: "diagnostics", label: "Diagnostics" },
-  { id: "roadmap", label: "Still to come" },
   { id: "runtime", label: "Local runtime" },
 ];
 
@@ -631,18 +630,10 @@ export function SettingsScreen() {
             </div>
           </section>
 
-          <section
-            id="roadmap"
-            className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/40 p-5"
+          <div
+            id="runtime"
+            className="scroll-mt-4"
           >
-            <h2 className="text-sm font-medium text-ink">Still to come</h2>
-            <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-dim">
-              <li>Light theme and accessibility audit - M9</li>
-              <li>Code signing and automatic install of updates - M10</li>
-            </ul>
-          </section>
-
-          <div id="runtime" className="scroll-mt-4">
             <SystemStatusCard />
           </div>
         </div>

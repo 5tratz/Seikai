@@ -51,6 +51,18 @@ running build reports against the newest published tag, so any `v0.0.2` or later
 
 ### Changed
 
+- **Connection pill redesigned** in the header: a soft two-line capsule with a slowly breathing
+  indicator that is green and labelled Connected while the database answers, red and Offline when it
+  does not, and neutral while first connecting. It still opens Settings.
+- **Activity heatmap fills its card.** The grid now spans the full width with square cells and covers
+  six months, labelled as such instead of "last 91 days".
+- **Window opens at 1385x940.**
+- **Mock and placeholder content removed.** The unused `PlannedNotice` component and the "Demo data"
+  provenance variant are gone, and the "Still to come" settings section was deleted at the owner's
+  request - the app no longer advertises unfinished work inside the interface.
+- **Icons actually reach the binaries.** `build.rs` now declares the icon directory as a rebuild
+  input, so changing branding re-embeds the resource instead of leaving a stale icon in the
+  executable. The NSIS installer also gets the app icon via `installerIcon`.
 - **Settings layout fixed.** The page header now lives inside the content column, so the section list
   starts level with the first card and no longer jumps when it becomes sticky. Appearance is the
   first section.
