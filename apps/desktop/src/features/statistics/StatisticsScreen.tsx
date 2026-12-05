@@ -5,7 +5,7 @@ import { CompletionBar } from "../../components/CompletionBar";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
-import { formatCount, formatPercent, formatPlaytime } from "../../lib/format";
+import { formatCount, formatPercent, formatPlaytime, formatShortDate } from "../../lib/format";
 import { describeError } from "../../services/system";
 import { getStatistics } from "../../services/app";
 
@@ -90,13 +90,18 @@ export function StatisticsScreen() {
               {data.unlocksByWeek.length > 0 ? (
                 <div className="mt-4 flex h-32 items-end gap-1.5">
                   {data.unlocksByWeek.map((week) => (
-                    <div key={week.label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                    <div
+                      key={week.weekStart}
+                      className="flex min-w-0 flex-1 flex-col items-center gap-1"
+                    >
                       <div
                         className="w-full rounded-t bg-accent/70"
                         style={{ height: `${Math.max(3, (week.count / maxWeek) * 100)}%` }}
                         title={`${week.count} unlocks`}
                       />
-                      <span className="text-[9px] text-ink-faint">{week.label}</span>
+                      <span className="text-[9px] text-ink-faint">
+                        {formatShortDate(week.weekStart)}
+                      </span>
                     </div>
                   ))}
                 </div>

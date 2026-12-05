@@ -3,14 +3,23 @@ import { Pin, PinOff } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { formatDate, RARITY_LABEL } from "../../lib/format";
 import type { Achievement } from "../../types/steam";
+import { CompletionBar } from "../../components/CompletionBar";
 import { ProvenanceBadge } from "../../components/ProvenanceBadge";
 import { Badge } from "../../components/ui/badge";
+
+/** A value read from a game's own save file. */
+export interface LocalProgressView {
+  current: number;
+  target: number;
+  unit: string | null;
+}
 
 export interface AchievementRowProps {
   achievement: Achievement;
   pinned?: boolean;
   onTogglePin?: (apiName: string) => void;
   pinPending?: boolean;
+  progress?: LocalProgressView;
 }
 
 export function AchievementRow({
@@ -18,6 +27,7 @@ export function AchievementRow({
   pinned = false,
   onTogglePin,
   pinPending = false,
+  progress,
 }: AchievementRowProps) {
   const locked = !achievement.isUnlocked;
   const hideDescription = achievement.isHidden && locked;
@@ -61,6 +71,25 @@ export function AchievementRow({
             ? "Hidden until unlocked."
             : achievement.description || "No description supplied."}
         </p>
+
+        {progress ? (
+          <div className="mt-1.5 max-w-xs">
+            <CompletionBar
+              percent={Math.min(
+                100,
+                progress.target > 0 ? (progress.current / progress.target) * 100 : 0,
+              )}
+              className="h-1"
+            />
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <ProvenanceBadge source="local" />
+              <span className="tabular text-[10px] text-ink-faint">
+                {Math.round(progress.current)} / {Math.round(progress.target)}
+                {progress.unit ? ` ${progress.unit}` : ""}
+              </span>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="flex shrink-0 items-start gap-2">
@@ -109,6 +138,7 @@ export interface AchievementListProps {
   pinnedSet?: Set<string>;
   onTogglePin?: (apiName: string) => void;
   pinPending?: boolean;
+  progress?: Map<string, LocalProgressView>;
 }
 
 export function AchievementList({
@@ -116,6 +146,7 @@ export function AchievementList({
   pinnedSet,
   onTogglePin,
   pinPending,
+  progress,
 }: AchievementListProps) {
   return (
     <ul className="divide-y divide-line">
@@ -126,6 +157,7 @@ export function AchievementList({
           pinned={pinnedSet?.has(achievement.apiName) ?? false}
           onTogglePin={onTogglePin}
           pinPending={pinPending}
+          progress={progress?.get(achievement.apiName)}
         />
       ))}
     </ul>

@@ -75,7 +75,8 @@ export interface PlaytimeEntry {
 }
 
 export interface WeekPoint {
-  label: string;
+  /** Unix seconds at the start of the week. */
+  weekStart: number;
   count: number;
 }
 
@@ -100,4 +101,35 @@ export interface WishlistItem {
   addedAt: number;
   note: string | null;
   isOwned: boolean;
+}
+
+// --- game adapters ----------------------------------------------------------
+
+export interface AdapterCapabilities {
+  localSave: boolean;
+  steamStats: boolean;
+  manualCounters: boolean;
+}
+
+export interface AdapterStatus {
+  adapterId: string;
+  displayName: string;
+  available: boolean;
+  detail: string;
+  savePath: string | null;
+  modifiedAt: number | null;
+  capabilities: AdapterCapabilities;
+}
+
+export interface LocalProgress {
+  apiName: string;
+  current: number;
+  target: number;
+  unit: string | null;
+  observedAt: number;
+}
+
+export interface LocalRefresh {
+  samples: number;
+  status: AdapterStatus;
 }

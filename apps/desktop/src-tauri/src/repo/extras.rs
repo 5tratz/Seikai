@@ -170,7 +170,8 @@ pub fn session_minutes_today(db: &Database, account_id: i64) -> Result<i64, AppE
         conn.query_row(
             "SELECT COALESCE(SUM(COALESCE(duration_sec, 0)) / 60, 0)
              FROM game_session
-             WHERE account_id = ?1 AND ended_at IS NOT NULL AND started_at >= strftime('%s','now','start of day')",
+             WHERE account_id = ?1 AND ended_at IS NOT NULL
+               AND started_at >= unixepoch('now', 'start of day')",
             params![account_id],
             |row| row.get(0),
         )
@@ -508,7 +509,8 @@ pub struct PlaytimeEntry {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WeekPoint {
-    pub label: String,
+    /// Unix seconds at the start of the week; the UI formats the label.
+    pub week_start: i64,
     pub count: i64,
 }
 
@@ -639,20 +641,21 @@ pub fn statistics(db: &Database, account_id: i64) -> Result<Statistics, AppError
         rows.collect()
     })?;
 
-    // Weekly activity, formatted by SQLite so no date arithmetic lives in Rust.
+    // Weekly activity. The bucket key is formatted by SQLite but the label is
+    // left to the UI: formatting an aggregate inside SQL returns NULL when the
+    // group has no rows, which is how the earlier version produced a Null column.
     let unlocks_by_week: Vec<WeekPoint> = db.read(|conn| {
         let mut statement = conn.prepare(
-            "SELECT strftime('%d %b', MIN(occurred_at), 'unixepoch') AS label,
-                    COUNT(*) AS total
+            "SELECT MIN(occurred_at) AS week_start, COUNT(*) AS total
              FROM achievement_event
              WHERE account_id = ?1 AND kind = 'unlocked'
-               AND occurred_at >= CAST(strftime('%s','now','-83 days') AS INTEGER)
+               AND occurred_at >= unixepoch('now', '-83 days')
              GROUP BY strftime('%Y-%W', occurred_at, 'unixepoch')
-             ORDER BY MIN(occurred_at)",
+             ORDER BY week_start",
         )?;
         let rows = statement.query_map(params![account_id], |row| {
             Ok(WeekPoint {
-                label: row.get("label")?,
+                week_start: row.get("week_start")?,
                 count: row.get::<_, i64>("total")?,
             })
         })?;
@@ -676,6 +679,86 @@ pub fn statistics(db: &Database, account_id: i64) -> Result<Statistics, AppError
         rarest,
         top_playtime,
         unlocks_by_week,
+    })
+}
+
+// --- local save progress ----------------------------------------------------
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalProgress {
+    pub api_name: String,
+    pub current: f64,
+    pub target: f64,
+    pub unit: Option<String>,
+    pub observed_at: i64,
+}
+
+/// Stores one snapshot per declared rule from a game adapter.
+///
+/// `source = 'game_adapter'` and `confidence = 'detected'`: these values come
+/// from the user's own save file, never from Steam, and are labelled as such.
+pub fn replace_local_progress(
+    db: &Database,
+    account_id: i64,
+    appid: i64,
+    samples: &[crate::adapters::ProgressSample],
+) -> Result<usize, AppError> {
+    let now = now_unix();
+
+    db.write(|conn| {
+        let tx = conn.transaction()?;
+        for sample in samples {
+            tx.execute(
+                "INSERT INTO progress_snapshot (
+                    account_id, appid, api_name, current_value, target_value, unit,
+                    source, confidence, observed_at
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'game_adapter', 'detected', ?7)",
+                params![
+                    account_id,
+                    appid,
+                    sample.api_name,
+                    sample.current,
+                    sample.target,
+                    sample.unit,
+                    now
+                ],
+            )?;
+        }
+        tx.commit()?;
+        Ok(samples.len())
+    })
+}
+
+/// The most recent adapter snapshot per achievement.
+pub fn local_progress(
+    db: &Database,
+    account_id: i64,
+    appid: i64,
+) -> Result<Vec<LocalProgress>, AppError> {
+    db.read(|conn| {
+        let mut statement = conn.prepare(
+            "SELECT ps.api_name, ps.current_value, ps.target_value, ps.unit, ps.observed_at
+             FROM progress_snapshot ps
+             JOIN (
+                SELECT api_name, MAX(observed_at) AS newest
+                FROM progress_snapshot
+                WHERE account_id = ?1 AND appid = ?2 AND source = 'game_adapter'
+                GROUP BY api_name
+             ) latest
+             ON latest.api_name = ps.api_name AND latest.newest = ps.observed_at
+             WHERE ps.account_id = ?1 AND ps.appid = ?2 AND ps.source = 'game_adapter'",
+        )?;
+        let rows = statement.query_map(params![account_id, appid], |row| {
+            Ok(LocalProgress {
+                api_name: row.get("api_name")?,
+                current: row.get("current_value")?,
+                target: row.get("target_value")?,
+                unit: row.get("unit")?,
+                observed_at: row.get("observed_at")?,
+            })
+        })?;
+        rows.collect()
     })
 }
 
@@ -906,5 +989,38 @@ mod tests {
         assert_eq!(stats.distribution.len(), 6);
         assert!(stats.distribution.iter().all(|bucket| bucket.count == 0));
         assert!(stats.rarest.is_empty());
+        assert!(stats.unlocks_by_week.is_empty());
+    }
+
+    /// Regression: the weekly buckets used to be labelled by a `strftime()` call
+    /// wrapped around `MIN(occurred_at)`, which produced a NULL column and broke
+    /// the Statistics screen. Returning the raw timestamp fixed it.
+    #[test]
+    fn statistics_include_weekly_unlock_activity() {
+        let db = test_db();
+        let account = test_account(&db);
+
+        db.write(|conn| {
+            conn.execute(
+                "INSERT OR IGNORE INTO game (appid, name) VALUES (440, 'Team Fortress 2')",
+                [],
+            )?;
+            conn.execute(
+                "INSERT INTO achievement_event
+                   (account_id, appid, api_name, kind, new_value, occurred_at, source)
+                 VALUES (?1, 440, 'ACH_ONE', 'unlocked', 1, ?2, 'steam_web_api')",
+                params![account, now_unix()],
+            )?;
+            Ok(())
+        })
+        .expect("seed event");
+
+        let stats = statistics(&db, account).expect("statistics");
+        assert_eq!(stats.unlocks_by_week.len(), 1, "one week of activity");
+        assert_eq!(stats.unlocks_by_week[0].count, 1);
+        assert!(
+            stats.unlocks_by_week[0].week_start > 0,
+            "week buckets must carry a real timestamp, not NULL"
+        );
     }
 }

@@ -1,3 +1,4 @@
+pub mod adapters;
 pub mod insights;
 pub mod overlay;
 pub mod steam;

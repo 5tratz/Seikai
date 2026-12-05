@@ -3,10 +3,11 @@ import { ShieldCheck } from "lucide-react";
 import { Badge } from "./ui/badge";
 
 /**
- * Explains where a progress value came from. Steam unlock state is the only
- * verified source Seikai has today; manual counters arrive in M7.
+ * Explains where a progress value came from. Steam unlock state is verified;
+ * values read from a game's own save file are detected; anything typed by the
+ * user is manual.
  */
-export function ProvenanceBadge({ source }: { source: "steam" | "manual" | "demo" }) {
+export function ProvenanceBadge({ source }: { source: "steam" | "local" | "manual" | "demo" }) {
   if (source === "steam") {
     return (
       <Badge tone="verified">
@@ -14,6 +15,10 @@ export function ProvenanceBadge({ source }: { source: "steam" | "manual" | "demo
         Steam verified
       </Badge>
     );
+  }
+
+  if (source === "local") {
+    return <Badge tone="detected">Detected (local save)</Badge>;
   }
 
   if (source === "manual") {

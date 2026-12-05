@@ -1,16 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, RefreshCw, Star, Trophy } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, HardDrive, Loader2, RefreshCw, Star, Trophy } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { CompletionBar } from "../../components/CompletionBar";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
+import { Badge } from "../../components/ui/badge";
 import { usePinToggle } from "../../hooks/usePinToggle";
-import { formatCount, formatDate, formatPercent, formatPlaytime } from "../../lib/format";
+import {
+  formatCount,
+  formatDate,
+  formatPercent,
+  formatPlaytime,
+  formatRelative,
+} from "../../lib/format";
 import { describeError } from "../../services/system";
 import { getAchievements, getGame, syncGame } from "../../services/steam";
-import { addToWishlist, getWishlist, removeFromWishlist } from "../../services/app";
+import {
+  addToWishlist,
+  getAdapterStatus,
+  getLocalProgress,
+  getWishlist,
+  refreshLocalProgress,
+  removeFromWishlist,
+} from "../../services/app";
 import { AchievementList } from "../achievements/AchievementList";
 
 export function GameDetailsScreen() {
@@ -59,6 +73,40 @@ export function GameDetailsScreen() {
       await queryClient.invalidateQueries({ queryKey: ["wishlist"] });
     },
   });
+
+  const adapter = useQuery({
+    queryKey: ["adapter", numericAppId],
+    queryFn: () => getAdapterStatus(numericAppId),
+    enabled: Number.isFinite(numericAppId),
+  });
+
+  const localProgress = useQuery({
+    queryKey: ["local-progress", numericAppId],
+    queryFn: () => getLocalProgress(numericAppId),
+    enabled: Number.isFinite(numericAppId),
+  });
+
+  const refreshLocal = useMutation({
+    mutationFn: () => refreshLocalProgress(numericAppId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["local-progress", numericAppId] });
+      await queryClient.invalidateQueries({ queryKey: ["adapter", numericAppId] });
+    },
+  });
+
+  const progressMap = useMemo(() => {
+    const map = new Map<string, { current: number; target: number; unit: string | null }>();
+    for (const entry of localProgress.data ?? []) {
+      map.set(entry.apiName, {
+        current: entry.current,
+        target: entry.target,
+        unit: entry.unit,
+      });
+    }
+    return map;
+  }, [localProgress.data]);
+
+  const lastLocalRead = localProgress.data?.[0]?.observedAt ?? null;
 
   const detail = game.data;
 
@@ -189,6 +237,64 @@ export function GameDetailsScreen() {
         </div>
       </section>
 
+      {adapter.data ? (
+        <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <HardDrive className="size-4 text-ink-faint" aria-hidden="true" />
+                <h2 className="text-sm font-medium text-ink">Local save data</h2>
+                <Badge tone={adapter.data.available ? "detected" : "neutral"}>
+                  {adapter.data.available ? "Save found" : "Not found"}
+                </Badge>
+              </div>
+              <p className="mt-1.5 max-w-xl text-[11px] leading-relaxed text-ink-dim">
+                {adapter.data.detail}
+              </p>
+              {adapter.data.savePath ? (
+                <p
+                  className="mt-1.5 truncate font-mono text-[10px] text-ink-faint"
+                  title={adapter.data.savePath}
+                >
+                  {adapter.data.savePath}
+                </p>
+              ) : null}
+              {lastLocalRead ? (
+                <p className="mt-1 text-[10px] text-ink-faint">
+                  Last read {formatRelative(lastLocalRead)}
+                </p>
+              ) : null}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => refreshLocal.mutate()}
+              disabled={!adapter.data.available || refreshLocal.isPending}
+              className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-xs text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
+            >
+              {refreshLocal.isPending ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <RefreshCw className="size-3.5" aria-hidden="true" />
+              )}
+              {refreshLocal.isPending ? "Reading save…" : "Read save file"}
+            </button>
+          </div>
+
+          {refreshLocal.error ? (
+            <div className="mt-3">
+              <ErrorPanel message={describeError(refreshLocal.error)} />
+            </div>
+          ) : null}
+
+          {refreshLocal.data ? (
+            <p className="mt-2 text-[11px] text-verified" role="status">
+              Read {refreshLocal.data.samples} declared progress rules from the save file.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
       {sync.error ? <ErrorPanel message={describeError(sync.error)} /> : null}
 
       {privacyNote ? (
@@ -229,6 +335,7 @@ export function GameDetailsScreen() {
             pinnedSet={pinToggle.pinnedSet}
             onTogglePin={(apiName) => pinToggle.toggle.mutate(apiName)}
             pinPending={pinToggle.toggle.isPending}
+            progress={progressMap}
           />
         )}
       </section>

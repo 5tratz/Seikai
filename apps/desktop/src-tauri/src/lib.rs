@@ -3,6 +3,7 @@
 //! All behaviour lives in this library crate so it can be unit tested without
 //! launching a window; `main.rs` is only an entry point.
 
+pub mod adapters;
 mod commands;
 pub mod database;
 mod error;
@@ -94,6 +95,9 @@ pub fn run() {
             commands::insights::remove_from_wishlist,
             commands::overlay::get_overlay_visible,
             commands::overlay::set_overlay_visible,
+            commands::adapters::get_adapter_status,
+            commands::adapters::refresh_local_progress,
+            commands::adapters::get_local_progress,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start the Seikai desktop runtime");

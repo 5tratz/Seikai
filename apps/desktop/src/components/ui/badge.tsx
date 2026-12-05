@@ -11,6 +11,7 @@ const badgeVariants = cva(
         neutral: "border-line-strong bg-surface-2 text-ink-dim",
         accent: "border-accent/30 bg-accent-soft text-accent-bright",
         verified: "border-verified/30 bg-verified/10 text-verified",
+        detected: "border-estimate/30 bg-estimate/10 text-estimate",
         manual: "border-manual/30 bg-manual/10 text-manual",
       },
     },

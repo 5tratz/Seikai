@@ -1,7 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import type {
+  AdapterStatus,
   HistoryEntry,
+  LocalProgress,
+  LocalRefresh,
   PinnedAchievement,
   SessionRecord,
   Statistics,
@@ -87,4 +90,19 @@ export function addToWishlist(appid: number, note?: string): Promise<void> {
 
 export function removeFromWishlist(appid: number): Promise<void> {
   return invoke<void>("remove_from_wishlist", { appid });
+}
+
+// --- game adapters ----------------------------------------------------------
+
+/** `null` when no adapter is implemented for this game. */
+export function getAdapterStatus(appid: number): Promise<AdapterStatus | null> {
+  return invoke<AdapterStatus | null>("get_adapter_status", { appid });
+}
+
+export function refreshLocalProgress(appid: number): Promise<LocalRefresh> {
+  return invoke<LocalRefresh>("refresh_local_progress", { appid });
+}
+
+export function getLocalProgress(appid: number): Promise<LocalProgress[]> {
+  return invoke<LocalProgress[]>("get_local_progress", { appid });
 }

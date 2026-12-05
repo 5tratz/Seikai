@@ -3,6 +3,38 @@
 All notable changes are recorded here. Versions follow [SemVer](https://semver.org/); the app is
 pre-1.0 until M10 completes.
 
+## [0.5.0] — first game adapter (Stardew Valley) — 2026-12-05
+
+### Fixed
+
+- **Statistics crashed with `Invalid column type Null at index: 0, name: label`.** The weekly
+  activity query labelled each bucket with `strftime('%d %b', MIN(occurred_at), 'unixepoch')`;
+  wrapping an aggregate in `strftime` can yield a NULL label, which rusqlite refuses to read as a
+  `String`. The query now returns `MIN(occurred_at)` as a `weekStart` timestamp and the UI formats the
+  label, so no date formatting happens inside SQL. A regression test seeds an unlock event and asserts
+  the week bucket carries a real timestamp.
+- `session_minutes_today` used the same fragile `strftime('%s', …)` pattern and now uses
+  `unixepoch(…)`.
+
+### Added
+
+- **Adapter framework** (`src/adapters`): a `GameAdapter` trait with declared capabilities, a status
+  probe, and a registry keyed by AppID. Adding a game means adding one module.
+- **Stardew Valley adapter** (AppID 413150): reads the newest local save from
+  `%APPDATA%\StardewValley\Saves`, parse-only and offline. Nine declared rules — four money
+  milestones, Mother Catch (fish caught), The Bottom (mine depth), Singular Talent and Master of the
+  Five Ways (skill levels), and Moving Up (house upgrade).
+- **Local progress storage**: `progress_snapshot` rows with `source = 'game_adapter'` and
+  `confidence = 'detected'`, surfaced on the game page as "Detected (local save)" with a progress bar.
+- **Honest omissions**: achievements needing distinct-item counts, story flags or inventory contents
+  are deliberately not mapped, so they keep showing "no counter" instead of a wrong number.
+
+### Tests
+
+23 Rust unit tests (including save parsing from a fixture, malformed-save rejection and the
+statistics regression), 14 frontend tests, 4 live Steam API tests, and a machine-local adapter test
+that reads the real 2.9 MB save on this PC.
+
 ## [0.4.0] — compact overlay — 2026-12-05
 
 ### Added

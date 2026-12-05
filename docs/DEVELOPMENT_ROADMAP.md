@@ -1,6 +1,6 @@
 # Development Roadmap
 
-**Current version: 0.3.0 — live tracking, hunting, statistics.** M0 and M1 were approved; the owner
+**Current version: 0.5.0 — live tracking, hunting, statistics, overlay and the first game adapter.** M0 and M1 were approved; the owner
 then asked for a usable, shareable build, so the discovery half of M2/M4 plus the core of M5, M7 and
 M9 landed ahead of the original order. Hosted login was replaced by a local key mode by decision of
 2026-12-05.
@@ -26,7 +26,7 @@ M9 landed ahead of the original order. Hosted login was replaced by a local key 
 | M3 | Steam authentication | ⤼ Deferred | Replaced by local key mode (see [AUTHENTICATION.md](AUTHENTICATION.md)); hosted OpenID can be added later without touching the data layer |
 | M4 | Steam data integration | ✅ Core done | Profile, library, schema, unlock state, global rarity; caching, error taxonomy, on-demand reads. Per-game statistics are only read when a game publishes them |
 | M5 | Tracking engine | 🟡 Core done | Registry detection, session lifecycle including crash recovery, quota-aware unlock polling, Tauri events, Windows notifications. Process-path fallback and explicit quota accounting remain |
-| M6 | First game integration | ⬜ Next | One game with accessible legitimate progress data, implemented end to end against the adapter contract in [GAME_INTEGRATIONS.md](GAME_INTEGRATIONS.md) |
+| M6 | First game integration | 🟡 First adapter done | Stardew Valley reads its own save file through the adapter framework: 9 declared rules, labelled "detected", zero API cost. Further games are one module each — see [GAME_INTEGRATIONS.md](GAME_INTEGRATIONS.md) |
 | M7 | Achievement hunting | 🟡 Core done | Pin/unpin, manual counters with units and targets, notes, cross-game hunting screen. Roadmaps and recommendations remain |
 | M8 | Desktop experience | 🟡 Nearly done | Unlock notifications, preferences and the compact overlay shipped. Tray icon and autostart remain |
 | M9 | Statistics & polish | 🟡 Partial | Statistics, history and wishlist shipped. Retention rollups, performance pass, accessibility audit and light theme remain |
@@ -53,8 +53,9 @@ M9 landed ahead of the original order. Hosted login was replaced by a local key 
 | `pnpm typecheck` (TypeScript 5.9, strict) | pass |
 | `pnpm test` (Vitest 5, jsdom) | 14 tests pass |
 | `pnpm build` | pass |
-| `cargo test` | 18 unit tests pass |
+| `cargo test` | 23 unit tests pass |
 | `cargo test -- --ignored` | 4 live tests pass against the real Steam API |
+| `cargo test --test live_adapter` | reads the real 2.9 MB Stardew save on this PC |
 | `cargo clippy --all-targets -- -D warnings` | clean |
 | `cargo fmt --check` | clean |
 | `pnpm dist` (NSIS installer) | builds |
@@ -63,8 +64,8 @@ M9 landed ahead of the original order. Hosted login was replaced by a local key 
 
 - The assembled desktop window cannot be verified by the development agent: its shell denies the
   named pipes Chromium/WebView2 require. Run the installer or `pnpm tauri dev` to confirm visually.
-- No per-game progress adapter yet (M6), so Seikai still has no automatic incremental progress. That
-  is the product's defining feature and the next substantive milestone.
+- One adapter (Stardew Valley) ships; other games still show no automatic incremental progress until
+  they get one. That remains the product's defining gap outside Stardew.
 - Overlay, tray and autostart are outstanding (M8).
 - Statistics charts are CSS bars, not a chart library.
 - The installer is unsigned and will trigger SmartScreen until M10.

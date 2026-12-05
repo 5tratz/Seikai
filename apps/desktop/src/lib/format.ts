@@ -34,6 +34,14 @@ export function formatDate(unixSeconds: number | null): string {
   });
 }
 
+/** Compact date for chart axes. */
+export function formatShortDate(unixSeconds: number): string {
+  return new Date(unixSeconds * 1000).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+  });
+}
+
 export function formatRelative(unixSeconds: number | null): string {
   if (!unixSeconds) {
     return "never";

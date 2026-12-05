@@ -1,6 +1,6 @@
 [package]
 name = "seikai"
-version = "0.4.0"
+version = "0.5.0"
 description = "Seikai — a Steam achievement companion for discovery, planning and live progress tracking"
 authors = ["Ryan M"]
 edition = "2024"
@@ -36,6 +36,9 @@ keyring = "4"
 
 # Detecting the running Steam game from HKCU\Software\Valve\Steam\RunningAppID.
 winreg = "0.56"
+
+# Reading local save files for game adapters (Stardew Valley is XML).
+roxmltree = "0.20"
 
 # Desktop notifications when an achievement unlocks while tracking.
 tauri-plugin-notification = "2"
