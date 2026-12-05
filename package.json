@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "pnpm --filter @seikai/desktop dev",
     "tauri": "pnpm --filter @seikai/desktop tauri",
+    "dist": "pnpm --filter @seikai/desktop tauri build",
     "build": "pnpm --filter @seikai/desktop build",
     "typecheck": "pnpm --filter @seikai/desktop typecheck",
     "test": "pnpm --filter @seikai/desktop test",

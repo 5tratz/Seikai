@@ -53,9 +53,10 @@ Thumbs.db
 desktop.ini
 
 # ---------------------------------------------------------------------------
-# Local artefacts (screenshots, scratch output)
+# Local artefacts (screenshots, scratch output, built installers)
 # ---------------------------------------------------------------------------
 .artifacts/
+release/
 
 # ---------------------------------------------------------------------------
 # Logs / temp
