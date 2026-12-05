@@ -93,6 +93,54 @@ export interface Statistics {
   unlocksByWeek: WeekPoint[];
 }
 
+// --- activity ---------------------------------------------------------------
+
+export type ActivityRange = "7d" | "30d" | "365d" | "all";
+
+export interface DayActivity {
+  /** Local date, `YYYY-MM-DD`. */
+  day: string;
+  minutes: number;
+  sessions: number;
+}
+
+export interface DayUnlocks {
+  day: string;
+  count: number;
+}
+
+export interface MostPlayed {
+  appid: number;
+  name: string;
+  minutes: number;
+}
+
+export interface Streaks {
+  current: number;
+  longest: number;
+  lastActiveDay: string | null;
+}
+
+export interface TierCount {
+  label: string;
+  minPercent: number;
+  count: number;
+}
+
+export interface Activity {
+  rangeDays: number;
+  since: string | null;
+  totalMinutes: number;
+  sessions: number;
+  gamesPlayed: number;
+  achievementsUnlocked: number;
+  mostPlayed: MostPlayed | null;
+  daily: DayActivity[];
+  unlockDays: DayUnlocks[];
+  streaks: Streaks;
+  tiers: TierCount[];
+}
+
 export interface WishlistItem {
   appid: number;
   name: string;

@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import type {
+  Activity,
+  ActivityRange,
   AdapterStatus,
   HistoryEntry,
   LocalProgress,
@@ -78,6 +80,10 @@ export function setAchievementNote(
 
 export function getStatistics(): Promise<Statistics | null> {
   return invoke<Statistics | null>("get_statistics");
+}
+
+export function getActivity(range: ActivityRange): Promise<Activity | null> {
+  return invoke<Activity | null>("get_activity", { range });
 }
 
 export function getWishlist(): Promise<WishlistItem[]> {

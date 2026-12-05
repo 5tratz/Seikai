@@ -105,6 +105,7 @@ pub fn run() {
             commands::insights::set_manual_counter,
             commands::insights::set_achievement_note,
             commands::insights::get_statistics,
+            commands::insights::get_activity,
             commands::insights::get_wishlist,
             commands::insights::add_to_wishlist,
             commands::insights::remove_from_wishlist,

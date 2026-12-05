@@ -800,6 +800,307 @@ pub fn prune_history(db: &Database) -> Result<PruneReport, AppError> {
     })
 }
 
+// --- activity ---------------------------------------------------------------
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DayActivity {
+    /// Local date, `YYYY-MM-DD`.
+    pub day: String,
+    pub minutes: i64,
+    pub sessions: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DayUnlocks {
+    pub day: String,
+    pub count: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MostPlayed {
+    pub appid: i64,
+    pub name: String,
+    pub minutes: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Streaks {
+    pub current: i64,
+    pub longest: i64,
+    pub last_active_day: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TierCount {
+    pub label: String,
+    pub min_percent: f64,
+    pub count: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Activity {
+    /// Days covered by the selected range, or 0 for all recorded history.
+    pub range_days: i64,
+    pub since: Option<String>,
+    pub total_minutes: i64,
+    pub sessions: i64,
+    pub games_played: i64,
+    pub achievements_unlocked: i64,
+    pub most_played: Option<MostPlayed>,
+    pub daily: Vec<DayActivity>,
+    pub unlock_days: Vec<DayUnlocks>,
+    pub streaks: Streaks,
+    pub tiers: Vec<TierCount>,
+}
+
+fn range_cutoff(range: &str, now: i64) -> Option<i64> {
+    match range {
+        "7d" => Some(now - 7 * 86_400),
+        "30d" => Some(now - 30 * 86_400),
+        "365d" => Some(now - 365 * 86_400),
+        _ => None,
+    }
+}
+
+/// Play activity, streaks and mastery tiers derived from recorded sessions.
+///
+/// Steam does not expose a playtime history, so every figure here is based on
+/// sessions Seikai itself observed. The UI says so rather than implying that
+/// pre-install playtime is included.
+pub fn activity(db: &Database, account_id: i64, range: &str) -> Result<Activity, AppError> {
+    let now = now_unix();
+    let cutoff = range_cutoff(range, now);
+    let range_days = match range {
+        "7d" => 7,
+        "30d" => 30,
+        "365d" => 365,
+        _ => 0,
+    };
+
+    let daily: Vec<DayActivity> = db.read(|conn| {
+        let mut statement = conn.prepare(
+            "SELECT date(started_at, 'unixepoch', 'localtime') AS day,
+                    COALESCE(SUM(duration_sec), 0) / 60 AS minutes,
+                    COUNT(*) AS sessions
+             FROM game_session
+             WHERE account_id = ?1 AND ended_at IS NOT NULL
+               AND (?2 IS NULL OR started_at >= ?2)
+             GROUP BY day
+             ORDER BY day",
+        )?;
+        let rows = statement.query_map(params![account_id, cutoff], |row| {
+            Ok(DayActivity {
+                day: row.get("day")?,
+                minutes: row.get("minutes")?,
+                sessions: row.get("sessions")?,
+            })
+        })?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()
+    })?;
+
+    let unlock_days: Vec<DayUnlocks> = db.read(|conn| {
+        let mut statement = conn.prepare(
+            "SELECT date(occurred_at, 'unixepoch', 'localtime') AS day, COUNT(*) AS total
+             FROM achievement_event
+             WHERE account_id = ?1 AND kind = 'unlocked'
+               AND (?2 IS NULL OR occurred_at >= ?2)
+             GROUP BY day
+             ORDER BY day",
+        )?;
+        let rows = statement.query_map(params![account_id, cutoff], |row| {
+            Ok(DayUnlocks {
+                day: row.get("day")?,
+                count: row.get("total")?,
+            })
+        })?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()
+    })?;
+
+    let total_minutes: i64 = daily.iter().map(|day| day.minutes).sum();
+    let sessions: i64 = daily.iter().map(|day| day.sessions).sum();
+    let achievements_unlocked: i64 = unlock_days.iter().map(|day| day.count).sum();
+    let since = daily.first().map(|day| day.day.clone());
+
+    let games_played: i64 = db.read(|conn| {
+        conn.query_row(
+            "SELECT COUNT(DISTINCT appid) FROM game_session
+             WHERE account_id = ?1 AND ended_at IS NOT NULL
+               AND (?2 IS NULL OR started_at >= ?2)",
+            params![account_id, cutoff],
+            |row| row.get(0),
+        )
+    })?;
+
+    let most_played: Option<MostPlayed> = db.read(|conn| {
+        conn.query_row(
+            "SELECT s.appid, COALESCE(g.name, 'App ' || s.appid) AS name,
+                    COALESCE(SUM(s.duration_sec), 0) / 60 AS minutes
+             FROM game_session s
+             LEFT JOIN game g ON g.appid = s.appid
+             WHERE s.account_id = ?1 AND s.ended_at IS NOT NULL
+               AND (?2 IS NULL OR s.started_at >= ?2)
+             GROUP BY s.appid
+             ORDER BY minutes DESC
+             LIMIT 1",
+            params![account_id, cutoff],
+            |row| {
+                Ok(MostPlayed {
+                    appid: row.get("appid")?,
+                    name: row.get("name")?,
+                    minutes: row.get("minutes")?,
+                })
+            },
+        )
+        .optional()
+    })?;
+
+    // Streaks use the whole recorded history, not the selected range: a streak
+    // that crosses the range boundary is still a streak.
+    let (streak_days, today, last_active): (Vec<i64>, i64, Option<String>) = db.read(|conn| {
+        let mut statement = conn.prepare(
+            "SELECT DISTINCT CAST(julianday(date(started_at, 'unixepoch', 'localtime')) AS INTEGER) AS day
+             FROM game_session
+             WHERE account_id = ?1 AND ended_at IS NOT NULL
+             ORDER BY day",
+        )?;
+        let rows = statement.query_map(params![account_id], |row| row.get::<_, i64>(0))?;
+        let days = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+        let today: i64 = conn.query_row(
+            "SELECT CAST(julianday(date('now', 'localtime')) AS INTEGER)",
+            [],
+            |row| row.get(0),
+        )?;
+        let last_active: Option<String> = conn
+            .query_row(
+                "SELECT date(started_at, 'unixepoch', 'localtime')
+                 FROM game_session
+                 WHERE account_id = ?1 AND ended_at IS NOT NULL
+                 ORDER BY started_at DESC
+                 LIMIT 1",
+                params![account_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok((days, today, last_active))
+    })?;
+
+    let streaks = compute_streaks(&streak_days, today, last_active);
+
+    let tiers = db.read(|conn| {
+        let mut statement = conn.prepare(
+            "SELECT g.achievement_total AS total,
+                    (SELECT COUNT(*) FROM player_achievement pa
+                     WHERE pa.account_id = o.account_id AND pa.appid = o.appid AND pa.is_unlocked = 1) AS unlocked
+             FROM owned_game o JOIN game g ON g.appid = o.appid
+             WHERE o.account_id = ?1 AND g.achievement_total > 0",
+        )?;
+        let rows = statement.query_map(params![account_id], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+        })?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()
+    })?;
+
+    let mut counts = [0i64; 5];
+    for (total, unlocked) in tiers {
+        if total <= 0 {
+            continue;
+        }
+        let percent = (unlocked as f64 / total as f64) * 100.0;
+        let index = if percent >= 100.0 {
+            0
+        } else if percent >= 76.0 {
+            1
+        } else if percent >= 51.0 {
+            2
+        } else if percent >= 26.0 {
+            3
+        } else if percent > 0.0 {
+            4
+        } else {
+            continue;
+        };
+        counts[index] += 1;
+    }
+
+    let tier_definitions = [
+        ("Diamond", 100.0),
+        ("Platinum", 76.0),
+        ("Gold", 51.0),
+        ("Silver", 26.0),
+        ("Bronze", 1.0),
+    ];
+
+    Ok(Activity {
+        range_days,
+        since,
+        total_minutes,
+        sessions,
+        games_played,
+        achievements_unlocked,
+        most_played,
+        daily,
+        unlock_days,
+        streaks,
+        tiers: tier_definitions
+            .iter()
+            .zip(counts.iter())
+            .map(|((label, min_percent), count)| TierCount {
+                label: (*label).to_string(),
+                min_percent: *min_percent,
+                count: *count,
+            })
+            .collect(),
+    })
+}
+
+fn compute_streaks(days: &[i64], today: i64, last_active_day: Option<String>) -> Streaks {
+    if days.is_empty() {
+        return Streaks {
+            current: 0,
+            longest: 0,
+            last_active_day: None,
+        };
+    }
+
+    let mut longest = 1i64;
+    let mut run = 1i64;
+
+    for window in days.windows(2) {
+        match window {
+            [previous, next] if *next == *previous + 1 => {
+                run += 1;
+                longest = longest.max(run);
+            }
+            _ => run = 1,
+        }
+    }
+
+    // A streak counts as current only if it reaches today or yesterday.
+    let last = *days.last().unwrap_or(&0);
+    let mut current = 0i64;
+    if last == today || last == today - 1 {
+        current = 1;
+        for window in days.windows(2).rev() {
+            match window {
+                [previous, next] if *next == *previous + 1 => current += 1,
+                _ => break,
+            }
+        }
+    }
+
+    Streaks {
+        current,
+        longest,
+        last_active_day,
+    }
+}
+
 // --- export -----------------------------------------------------------------
 
 #[derive(Debug, Serialize)]
@@ -1010,6 +1311,52 @@ mod tests {
         crate::repo::upsert_account(db, "76561197960287930", "Tester", None, None, 3)
             .expect("account")
             .id
+    }
+
+    #[test]
+    fn streaks_count_consecutive_days_ending_today() {
+        let today = 20_000;
+        let days = [today - 2, today - 1, today];
+
+        let streaks = compute_streaks(&days, today, Some("2026-12-05".to_string()));
+        assert_eq!(streaks.current, 3);
+        assert_eq!(streaks.longest, 3);
+        assert_eq!(streaks.last_active_day.as_deref(), Some("2026-12-05"));
+    }
+
+    #[test]
+    fn streaks_keep_the_longest_run_even_when_it_ended() {
+        let today = 20_000;
+        // Four consecutive days, then a gap, then one recent day.
+        let days = [today - 10, today - 9, today - 8, today - 7, today];
+
+        let streaks = compute_streaks(&days, today, None);
+        assert_eq!(streaks.current, 1, "only today is consecutive");
+        assert_eq!(streaks.longest, 4);
+    }
+
+    #[test]
+    fn a_streak_ending_yesterday_still_counts_as_current() {
+        let today = 20_000;
+        let days = [today - 2, today - 1];
+        assert_eq!(compute_streaks(&days, today, None).current, 2);
+    }
+
+    #[test]
+    fn a_stale_streak_is_not_current() {
+        let today = 20_000;
+        let days = [today - 9, today - 8];
+        let streaks = compute_streaks(&days, today, None);
+        assert_eq!(streaks.current, 0);
+        assert_eq!(streaks.longest, 2);
+    }
+
+    #[test]
+    fn no_sessions_means_no_streak() {
+        let streaks = compute_streaks(&[], 20_000, None);
+        assert_eq!(streaks.current, 0);
+        assert_eq!(streaks.longest, 0);
+        assert!(streaks.last_active_day.is_none());
     }
 
     #[test]

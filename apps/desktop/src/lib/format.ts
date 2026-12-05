@@ -15,6 +15,31 @@ export function formatCount(value: number): string {
   return new Intl.NumberFormat("en-GB").format(value);
 }
 
+/** "45h 28m", "12m", or "0m". */
+export function formatDuration(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes <= 0) {
+    return "0m";
+  }
+  const whole = Math.round(minutes);
+  const hours = Math.floor(whole / 60);
+  const rest = whole % 60;
+  return hours > 0 ? `${hours}h ${String(rest).padStart(2, "0")}m` : `${rest}m`;
+}
+
+/** Parses a `YYYY-MM-DD` label as a UTC date, so no timezone shifts the day. */
+export function parseDay(day: string): Date {
+  return new Date(`${day}T00:00:00Z`);
+}
+
+/** `YYYY-MM-DD` for a UTC date. */
+export function isoDay(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export function todayIso(): string {
+  return new Date().toLocaleDateString("en-CA");
+}
+
 export function formatPercent(value: number | null): string {
   if (value === null || Number.isNaN(value)) {
     return "-";

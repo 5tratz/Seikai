@@ -1,6 +1,6 @@
 import { KeyRound, Loader2, RefreshCw, Save } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Screen } from "../../components/Screen";
@@ -23,6 +23,17 @@ import {
   setAutostart,
 } from "../../services/update";
 import { exportData, revealExport } from "../../services/data";
+import { cn } from "../../lib/cn";
+
+const SECTIONS = [
+  { id: "connection", label: "Steam connection" },
+  { id: "tracking", label: "Live tracking" },
+  { id: "language", label: "Language" },
+  { id: "updates", label: "Updates" },
+  { id: "data", label: "Your data" },
+  { id: "roadmap", label: "Still to come" },
+  { id: "runtime", label: "Local runtime" },
+];
 
 export function SettingsScreen() {
   const account = useAccount();
@@ -32,6 +43,34 @@ export function SettingsScreen() {
   const setLocale = useLocaleStore((state) => state.setLocale);
   const [apiKey, setApiKey] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const [active, setActive] = useState<string>("connection");
+
+  // Highlights the section currently in view; clicking one scrolls to it.
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (visible?.target.id) {
+          setActive(visible.target.id);
+        }
+      },
+      { rootMargin: "-12% 0px -70% 0px", threshold: 0 },
+    );
+
+    for (const section of SECTIONS) {
+      const element = document.getElementById(section.id);
+      if (element) observer.observe(element);
+    }
+
+    return () => observer.disconnect();
+  }, []);
+
+  function scrollTo(id: string) {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setActive(id);
+  }
 
   const profile = account.data?.account;
   const identifier = profile?.profileUrl ?? profile?.steamid64 ?? "";
@@ -98,14 +137,44 @@ export function SettingsScreen() {
     <Screen
       eyebrow="System"
       title="Settings"
-      description="Connection details, tracking behaviour and local data. The overlay and retention controls arrive in a later milestone."
+      description="Connection details, tracking behaviour and local data. Pick a section on the left to jump to it."
     >
-      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
-        <div className="flex items-center gap-2">
-          <KeyRound className="size-4 text-ink-faint" aria-hidden="true" />
-          <h2 className="text-sm font-medium text-ink">Replace your Steam API key</h2>
-        </div>
-        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-ink-dim">
+      <div className="grid gap-8 lg:grid-cols-[190px_minmax(0,1fr)]">
+        <nav aria-label="Settings sections" className="hidden lg:block">
+          <ul className="sticky top-2 space-y-0.5 border-l border-line pl-3">
+            {SECTIONS.map((section) => {
+              const isActive = active === section.id;
+              return (
+                <li key={section.id}>
+                  <button
+                    type="button"
+                    onClick={() => scrollTo(section.id)}
+                    aria-current={isActive ? "true" : undefined}
+                    className={cn(
+                      "relative -ml-3 block w-full rounded-r-md border-l-2 py-1.5 pl-3 pr-2 text-left text-[12px] transition-colors",
+                      isActive
+                        ? "border-accent bg-accent-soft/40 font-medium text-ink"
+                        : "border-transparent text-ink-dim hover:bg-surface-2/60 hover:text-ink",
+                    )}
+                  >
+                    {section.label}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <div className="min-w-0 space-y-4">
+          <section
+            id="connection"
+            className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5"
+          >
+            <div className="flex items-center gap-2">
+              <KeyRound className="size-4 text-ink-faint" aria-hidden="true" />
+              <h2 className="text-sm font-medium text-ink">Replace your Steam API key</h2>
+            </div>
+            <p className="mt-2 max-w-2xl text-xs leading-relaxed text-ink-dim">
           Keys expire if you revoke them on Steam. Replacing it keeps your cached history and only
           updates the credential in Windows Credential Manager.
         </p>
@@ -150,8 +219,11 @@ export function SettingsScreen() {
         {replaceKey.error ? <ErrorPanel message={describeError(replaceKey.error)} /> : null}
       </section>
 
-      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 px-5 py-3">
-        <h2 className="pt-2 text-sm font-medium text-ink">Live tracking</h2>
+          <section
+            id="tracking"
+            className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/60 px-5 py-3"
+          >
+            <h2 className="pt-2 text-sm font-medium text-ink">Live tracking</h2>
         <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-ink-dim">
           Seikai watches which game Steam reports as running and refreshes unlock state on a slow
           cadence. Detection and cadence are explained on the Live Tracking screen.
@@ -174,8 +246,11 @@ export function SettingsScreen() {
         />
       </section>
 
-      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
-        <h2 className="text-sm font-medium text-ink">{t("language.title")}</h2>
+          <section
+            id="language"
+            className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5"
+          >
+            <h2 className="text-sm font-medium text-ink">{t("language.title")}</h2>
         <p className="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-ink-dim">
           {t("language.description")}
         </p>
@@ -190,8 +265,11 @@ export function SettingsScreen() {
         </div>
       </section>
 
-      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
-        <h2 className="text-sm font-medium text-ink">Updates</h2>
+          <section
+            id="updates"
+            className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5"
+          >
+            <h2 className="text-sm font-medium text-ink">Updates</h2>
         <p className="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-ink-dim">
           Seikai checks the project&apos;s GitHub releases shortly after launch and shows a reminder if
           a newer version exists. Nothing is downloaded or installed automatically.
@@ -252,8 +330,11 @@ export function SettingsScreen() {
         </div>
       </section>
 
-      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
-        <h2 className="text-sm font-medium text-ink">Your data</h2>
+          <section
+            id="data"
+            className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5"
+          >
+            <h2 className="text-sm font-medium text-ink">Your data</h2>
         <p className="mt-1.5 max-w-2xl text-[11px] leading-relaxed text-ink-dim">
           Export everything Seikai stores about this account as JSON: library, playtime, achievement
           state, pinned goals, wishlist and session history. Useful as a backup, or to move to another
@@ -309,15 +390,22 @@ export function SettingsScreen() {
         ) : null}
       </section>
 
-      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/40 p-5">
-        <h2 className="text-sm font-medium text-ink">Still to come</h2>
-        <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-dim">
-          <li>Light theme and accessibility audit - M9</li>
-          <li>Code signing and automatic install of updates - M10</li>
-        </ul>
-      </section>
+          <section
+            id="roadmap"
+            className="scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-surface-1/40 p-5"
+          >
+            <h2 className="text-sm font-medium text-ink">Still to come</h2>
+            <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-dim">
+              <li>Light theme and accessibility audit - M9</li>
+              <li>Code signing and automatic install of updates - M10</li>
+            </ul>
+          </section>
 
-      <SystemStatusCard />
+          <div id="runtime" className="scroll-mt-4">
+            <SystemStatusCard />
+          </div>
+        </div>
+      </div>
     </Screen>
   );
 }

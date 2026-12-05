@@ -1,205 +1,480 @@
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3 } from "lucide-react";
+import { BarChart3, Flame, Trophy, Zap } from "lucide-react";
+import { useMemo, useState } from "react";
 
-import { CompletionBar } from "../../components/CompletionBar";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorPanel } from "../../components/ErrorPanel";
-import { Screen } from "../../components/Screen";
 import { SafeImage } from "../../components/SafeImage";
-import { formatCount, formatPercent, formatPlaytime, formatShortDate } from "../../lib/format";
+import { Screen } from "../../components/Screen";
+import {
+  formatCount,
+  formatDuration,
+  formatPercent,
+  formatPlaytime,
+  isoDay,
+  parseDay,
+  todayIso,
+} from "../../lib/format";
 import { describeError } from "../../services/system";
-import { getStatistics } from "../../services/app";
+import { getActivity, getStatistics } from "../../services/app";
+import type { ActivityRange, DayActivity } from "../../types/app";
+
+const RANGES: { value: ActivityRange; label: string }[] = [
+  { value: "7d", label: "This week" },
+  { value: "30d", label: "30 days" },
+  { value: "365d", label: "This year" },
+  { value: "all", label: "All time" },
+];
+
+const HEATMAP_DAYS = 91;
+
+function dayLabel(day: string): string {
+  return parseDay(day).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
+/** Builds a dense day series so gaps render as zero rather than being skipped. */
+function buildSeries(daily: DayActivity[], rangeDays: number): { day: string; minutes: number }[] {
+  const byDay = new Map(daily.map((entry) => [entry.day, entry.minutes]));
+  const end = todayIso();
+
+  let start: string;
+  if (rangeDays > 0) {
+    const cursor = parseDay(end);
+    cursor.setUTCDate(cursor.getUTCDate() - (rangeDays - 1));
+    start = isoDay(cursor);
+  } else {
+    start = daily[0]?.day ?? end;
+  }
+
+  const points: { day: string; minutes: number }[] = [];
+  const cursor = parseDay(start);
+  const limit = parseDay(end);
+
+  while (cursor.getTime() <= limit.getTime() && points.length < 800) {
+    const key = isoDay(cursor);
+    points.push({ day: key, minutes: byDay.get(key) ?? 0 });
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  return points;
+}
+
+/** Keeps the chart readable for year and all-time ranges. */
+function downsample(
+  points: { day: string; minutes: number }[],
+  maxPoints = 60,
+): { day: string; minutes: number }[] {
+  if (points.length <= maxPoints) {
+    return points;
+  }
+  const size = Math.ceil(points.length / maxPoints);
+  const result: { day: string; minutes: number }[] = [];
+
+  for (let index = 0; index < points.length; index += size) {
+    const slice = points.slice(index, index + size);
+    const first = slice[0];
+    if (!first) continue;
+    result.push({
+      day: first.day,
+      minutes: slice.reduce((total, item) => total + item.minutes, 0),
+    });
+  }
+
+  return result;
+}
 
 export function StatisticsScreen() {
-  const statistics = useQuery({ queryKey: ["statistics"], queryFn: getStatistics });
-  const data = statistics.data;
+  const [range, setRange] = useState<ActivityRange>("30d");
 
-  const maxBucket = Math.max(1, ...(data?.distribution.map((bucket) => bucket.count) ?? [1]));
-  const maxWeek = Math.max(1, ...(data?.unlocksByWeek.map((week) => week.count) ?? [1]));
-  const maxPlaytime = Math.max(1, ...(data?.topPlaytime.map((game) => game.minutes) ?? [1]));
+  const activity = useQuery({
+    queryKey: ["activity", range],
+    queryFn: () => getActivity(range),
+  });
+
+  const statistics = useQuery({ queryKey: ["statistics"], queryFn: getStatistics });
+
+  const data = activity.data;
+  const series = useMemo(
+    () => downsample(buildSeries(data?.daily ?? [], data?.rangeDays ?? 0)),
+    [data],
+  );
+
+  const hasSessions = (data?.sessions ?? 0) > 0;
+  const rarest = statistics.data?.rarest ?? [];
+  const topPlaytime = statistics.data?.topPlaytime ?? [];
+  const maxTopMinutes = Math.max(1, topPlaytime[0]?.minutes ?? 1);
 
   return (
     <Screen
       eyebrow="Complete"
       title="Statistics"
-      description="Computed from games whose achievement lists Seikai has read. Games it has not read are excluded rather than counted as zero, so the numbers stay honest."
+      description="Play activity and completion, built from sessions Seikai recorded and achievement lists it has read. Steam keeps no playtime history, so nothing before installation is implied."
     >
-      {statistics.error ? (
-        <ErrorPanel
-          message={describeError(statistics.error)}
-          onRetry={() => void statistics.refetch()}
-        />
+      <div className="flex flex-wrap items-center gap-1.5">
+        {RANGES.map((option) => {
+          const active = range === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => setRange(option.value)}
+              aria-pressed={active}
+              className={
+                active
+                  ? "rounded-full border border-accent/40 bg-accent-soft px-3 py-1 text-[11px] font-medium text-accent-bright"
+                  : "rounded-full border border-line px-3 py-1 text-[11px] text-ink-dim transition-colors hover:bg-surface-2 hover:text-ink"
+              }
+            >
+              {option.label}
+            </button>
+          );
+        })}
+        {data?.since ? (
+          <span className="ml-auto text-[10px] text-ink-faint">recorded since {data.since}</span>
+        ) : null}
+      </div>
+
+      {activity.error ? (
+        <ErrorPanel message={describeError(activity.error)} onRetry={() => void activity.refetch()} />
       ) : null}
 
-      {!data && !statistics.isPending ? (
-        <EmptyState
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi
+          icon={Zap}
+          label="Playtime"
+          value={formatDuration(data?.totalMinutes ?? 0)}
+          hint={data?.mostPlayed ? `Top: ${data.mostPlayed.name}` : "No sessions yet"}
+        />
+        <Kpi
           icon={BarChart3}
-          title="No statistics yet"
-          description="Read a game's achievements and this page fills in: completion distribution, rarest unlocks, playtime and weekly activity."
+          label="Games played"
+          value={formatCount(data?.gamesPlayed ?? 0)}
+          hint={`${formatCount(data?.sessions ?? 0)} sessions`}
         />
-      ) : null}
+        <Kpi
+          icon={Trophy}
+          label="Achievements"
+          value={formatCount(data?.achievementsUnlocked ?? 0)}
+          hint="unlocked in range"
+        />
+        <Kpi
+          icon={Flame}
+          label="Perfect games"
+          value={formatCount(statistics.data?.gamesPerfect ?? 0)}
+          hint={formatPercent(statistics.data?.completionPercent ?? null)}
+        />
+      </section>
 
-      {data ? (
-        <>
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Metric label="Games owned" value={formatCount(data.gamesOwned)} />
-            <Metric
-              label="Games measured"
-              value={formatCount(data.gamesTracked)}
-              hint="achievement lists read"
-            />
-            <Metric
-              label="Achievements"
-              value={`${formatCount(data.achievementsUnlocked)} / ${formatCount(data.achievementsTotal)}`}
-              hint={formatPercent(data.completionPercent)}
-              bar={data.completionPercent}
-            />
-            <Metric label="Perfect games" value={formatCount(data.gamesPerfect)} hint="100%" />
-          </section>
+      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-medium text-ink">Play activity</h2>
+          <span className="tabular text-[11px] text-ink-faint">
+            {formatDuration(data?.totalMinutes ?? 0)} in range
+          </span>
+        </div>
 
-          <section className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
-              <h2 className="text-sm font-medium text-ink">Completion distribution</h2>
-              <p className="mt-1 text-[11px] text-ink-faint">
-                How many games sit in each completion band.
-              </p>
-              <ul className="mt-4 space-y-2.5">
-                {data.distribution.map((bucket) => (
-                  <li key={bucket.label} className="flex items-center gap-3">
-                    <span className="tabular w-16 shrink-0 text-[11px] text-ink-dim">
-                      {bucket.label}
-                    </span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-3">
-                      <div
-                        className="h-full rounded-full bg-accent/80"
-                        style={{ width: `${(bucket.count / maxBucket) * 100}%` }}
-                      />
-                    </div>
-                    <span className="tabular w-8 shrink-0 text-right text-[11px] text-ink-faint">
-                      {bucket.count}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+        {hasSessions ? (
+          <>
+            <PlayActivityChart points={series} />
+            <div className="mt-1 flex justify-between text-[9px] text-ink-faint">
+              <span>{series[0] ? dayLabel(series[0].day) : ""}</span>
+              <span>{series.length > 2 ? dayLabel(series[Math.floor(series.length / 2)]!.day) : ""}</span>
+              <span>{series.at(-1) ? dayLabel(series.at(-1)!.day) : ""}</span>
             </div>
+          </>
+        ) : (
+          <p className="py-10 text-center text-xs text-ink-dim">
+            No sessions recorded in this range. Start a Steam game while Seikai is running.
+          </p>
+        )}
+      </section>
 
-            <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
-              <h2 className="text-sm font-medium text-ink">Unlocks by week</h2>
-              <p className="mt-1 text-[11px] text-ink-faint">
-                Last 12 weeks, based on when Seikai observed the unlock.
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
+          <h2 className="text-sm font-medium text-ink">Streaks</h2>
+          <p className="mt-1 text-[11px] text-ink-faint">Consecutive days with at least one session.</p>
+
+          <div className="mt-4 flex items-end gap-6">
+            <div>
+              <p className="tabular text-3xl font-semibold text-ink">
+                {formatCount(data?.streaks.current ?? 0)}
               </p>
-              {data.unlocksByWeek.length > 0 ? (
-                <div className="mt-4 flex h-32 items-end gap-1.5">
-                  {data.unlocksByWeek.map((week) => (
-                    <div
-                      key={week.weekStart}
-                      className="flex min-w-0 flex-1 flex-col items-center gap-1"
-                    >
-                      <div
-                        className="w-full rounded-t bg-accent/70"
-                        style={{ height: `${Math.max(3, (week.count / maxWeek) * 100)}%` }}
-                        title={`${week.count} unlocks`}
-                      />
-                      <span className="text-[9px] text-ink-faint">
-                        {formatShortDate(week.weekStart)}
-                      </span>
-                    </div>
-                  ))}
+              <p className="mt-1 text-[10px] tracking-[0.12em] text-ink-faint uppercase">Current</p>
+            </div>
+            <div>
+              <p className="tabular text-xl font-semibold text-ink-dim">
+                {formatCount(data?.streaks.longest ?? 0)}
+              </p>
+              <p className="mt-1 text-[10px] tracking-[0.12em] text-ink-faint uppercase">Longest</p>
+            </div>
+            <div className="ml-auto text-right">
+              <p className="text-[11px] text-ink-dim">
+                {data?.streaks.lastActiveDay ?? "No activity yet"}
+              </p>
+              <p className="mt-1 text-[10px] text-ink-faint">Last active day</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
+          <h2 className="text-sm font-medium text-ink">Mastery tiers</h2>
+          <p className="mt-1 text-[11px] text-ink-faint">
+            Games grouped by completion of the achievement lists Seikai has read.
+          </p>
+
+          <ul className="mt-4 grid grid-cols-5 gap-2">
+            {(data?.tiers ?? []).map((tier) => (
+              <li key={tier.label} className="text-center">
+                <div className="mx-auto flex size-9 items-center justify-center rounded-lg border border-line bg-surface-2/60">
+                  <Trophy className={`size-4 ${tierColour(tier.label)}`} aria-hidden="true" />
                 </div>
-              ) : (
-                <p className="mt-6 text-xs text-ink-dim">
-                  No unlocks recorded yet. They are logged as Seikai observes them.
-                </p>
-              )}
-            </div>
-          </section>
+                <p className="tabular mt-1.5 text-sm font-semibold text-ink">{tier.count}</p>
+                <p className="text-[9px] text-ink-faint">{tier.label}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
 
-          <section className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
-              <h2 className="text-sm font-medium text-ink">Rarest unlocks</h2>
-              <p className="mt-1 text-[11px] text-ink-faint">
-                Lowest global unlock percentage among your unlocked achievements.
-              </p>
-              {data.rarest.length > 0 ? (
-                <ul className="mt-3 space-y-2">
-                  {data.rarest.map((entry) => (
-                    <li key={`${entry.appid}-${entry.apiName}`} className="flex items-center gap-2.5">
-                      {entry.iconUrl ? (
-                        <SafeImage
-                          src={entry.iconUrl}
-                          className="size-7 shrink-0 rounded border border-line"
-                          fallbackClassName="rounded"
-                        />
-                      ) : (
-                        <div className="size-7 shrink-0 rounded border border-line bg-surface-3" />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12px] text-ink">{entry.displayName}</p>
-                        <p className="truncate text-[10px] text-ink-faint">{entry.appName}</p>
-                      </div>
-                      <span className="tabular shrink-0 text-[11px] text-ink-dim">
-                        {entry.globalPercent.toFixed(1)}%
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-4 text-xs text-ink-dim">
-                  Unlock an achievement with rarity data to see it here.
-                </p>
-              )}
-            </div>
+      <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-medium text-ink">Activity</h2>
+          <span className="text-[10px] text-ink-faint">last {HEATMAP_DAYS} days</span>
+        </div>
+        <ActivityHeatmap daily={data?.daily ?? []} />
+      </section>
 
-            <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
-              <h2 className="text-sm font-medium text-ink">Most played</h2>
-              <p className="mt-1 text-[11px] text-ink-faint">Total playtime from Steam.</p>
-              {data.topPlaytime.length > 0 ? (
-                <ul className="mt-3 space-y-2.5">
-                  {data.topPlaytime.map((game) => (
-                    <li key={game.appid} className="flex items-center gap-3">
-                      <span className="w-40 shrink-0 truncate text-[11px] text-ink-dim" title={game.name}>
-                        {game.name}
-                      </span>
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-3">
-                        <div
-                          className="h-full rounded-full bg-accent/60"
-                          style={{ width: `${(game.minutes / maxPlaytime) * 100}%` }}
-                        />
-                      </div>
-                      <span className="tabular w-16 shrink-0 text-right text-[10px] text-ink-faint">
-                        {formatPlaytime(game.minutes)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-4 text-xs text-ink-dim">Refresh your library to see playtime.</p>
-              )}
-            </div>
-          </section>
-        </>
-      ) : null}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
+          <h2 className="text-sm font-medium text-ink">Rarest unlocks</h2>
+          <p className="mt-1 text-[11px] text-ink-faint">
+            Lowest global unlock percentage among your unlocked achievements.
+          </p>
+          {rarest.length > 0 ? (
+            <ul className="mt-3 space-y-2">
+              {rarest.map((entry) => (
+                <li key={`${entry.appid}-${entry.apiName}`} className="flex items-center gap-2.5">
+                  <SafeImage
+                    src={entry.iconUrl}
+                    className="size-7 shrink-0 rounded border border-line"
+                    fallbackClassName="rounded"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] text-ink">{entry.displayName}</p>
+                    <p className="truncate text-[10px] text-ink-faint">{entry.appName}</p>
+                  </div>
+                  <span className="tabular shrink-0 text-[11px] text-ink-dim">
+                    {entry.globalPercent.toFixed(1)}%
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              icon={Trophy}
+              title="Nothing to rank yet"
+              description="Unlock an achievement with rarity data and it appears here."
+            />
+          )}
+        </section>
+
+        <section className="rounded-[var(--radius-card)] border border-line bg-surface-1/60 p-5">
+          <h2 className="text-sm font-medium text-ink">Most played</h2>
+          <p className="mt-1 text-[11px] text-ink-faint">Total playtime reported by Steam.</p>
+          {topPlaytime.length > 0 ? (
+            <ul className="mt-3 space-y-2.5">
+              {topPlaytime.map((game) => (
+                <li key={game.appid} className="flex items-center gap-3">
+                  <span
+                    className="w-36 shrink-0 truncate text-[11px] text-ink-dim"
+                    title={game.name}
+                  >
+                    {game.name}
+                  </span>
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3">
+                    <div
+                      className="h-full rounded-full bg-accent/60"
+                      style={{
+                        width: `${Math.max(2, (game.minutes / maxTopMinutes) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="tabular w-16 shrink-0 text-right text-[10px] text-ink-faint">
+                    {formatPlaytime(game.minutes)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-xs text-ink-dim">Refresh your library to see playtime.</p>
+          )}
+        </section>
+      </div>
     </Screen>
   );
 }
 
-function Metric({
+function tierColour(label: string): string {
+  switch (label) {
+    case "Diamond":
+      return "text-estimate";
+    case "Platinum":
+      return "text-ink-dim";
+    case "Gold":
+      return "text-manual";
+    case "Silver":
+      return "text-ink-faint";
+    default:
+      return "text-[#d08b5b]";
+  }
+}
+
+function Kpi({
+  icon: Icon,
   label,
   value,
   hint,
-  bar,
 }: {
+  icon: typeof Trophy;
   label: string;
   value: string;
-  hint?: string;
-  bar?: number | null;
+  hint: string;
 }) {
   return (
     <div className="rounded-[var(--radius-card)] border border-line bg-surface-1/70 p-4">
-      <p className="text-[10px] tracking-[0.14em] text-ink-faint uppercase">{label}</p>
-      <p className="tabular mt-1.5 text-2xl font-semibold text-ink">{value}</p>
-      {bar !== undefined ? <CompletionBar percent={bar} className="mt-3" /> : null}
-      {hint ? <p className="mt-1.5 text-[11px] text-ink-faint">{hint}</p> : null}
+      <div className="flex items-center gap-2">
+        <Icon className="size-3.5 text-accent-bright" aria-hidden="true" />
+        <p className="text-[10px] tracking-[0.14em] text-ink-faint uppercase">{label}</p>
+      </div>
+      <p className="tabular mt-2 text-xl font-semibold text-ink">{value}</p>
+      <p className="mt-1 truncate text-[10px] text-ink-faint">{hint}</p>
+    </div>
+  );
+}
+
+function PlayActivityChart({ points }: { points: { day: string; minutes: number }[] }) {
+  const width = 720;
+  const height = 176;
+  const padX = 4;
+  const padY = 14;
+  const max = Math.max(1, ...points.map((point) => point.minutes));
+
+  const x = (index: number) => padX + (index * (width - padX * 2)) / Math.max(1, points.length - 1);
+  const y = (value: number) => height - padY - (value / max) * (height - padY * 2);
+
+  const line = points
+    .map((point, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(2)},${y(point.minutes).toFixed(2)}`)
+    .join(" ");
+
+  const area = points.length
+    ? `${line} L${x(points.length - 1).toFixed(2)},${height - padY} L${x(0).toFixed(2)},${height - padY} Z`
+    : "";
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="mt-3 h-44 w-full"
+      preserveAspectRatio="none"
+      role="img"
+      aria-label="Play activity over time"
+    >
+      <defs>
+        <linearGradient id="activity-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#a78bfa" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+
+      {[0.25, 0.5, 0.75].map((fraction) => (
+        <line
+          key={fraction}
+          x1={0}
+          x2={width}
+          y1={height - padY - fraction * (height - padY * 2)}
+          y2={height - padY - fraction * (height - padY * 2)}
+          stroke="rgba(255,255,255,0.05)"
+          strokeWidth={1}
+        />
+      ))}
+
+      <path d={area} fill="url(#activity-fill)" />
+      <path
+        d={line}
+        fill="none"
+        stroke="#a78bfa"
+        strokeWidth={2}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
+function ActivityHeatmap({ daily }: { daily: DayActivity[] }) {
+  const byDay = new Map(daily.map((entry) => [entry.day, entry.minutes]));
+  const end = parseDay(todayIso());
+  const start = new Date(end);
+  start.setUTCDate(start.getUTCDate() - (HEATMAP_DAYS - 1));
+
+  const cells: { day: string; minutes: number }[] = [];
+  for (let index = 0; index < HEATMAP_DAYS; index += 1) {
+    const cursor = new Date(start);
+    cursor.setUTCDate(start.getUTCDate() + index);
+    const day = isoDay(cursor);
+    cells.push({ day, minutes: byDay.get(day) ?? 0 });
+  }
+
+  const leading = (start.getUTCDay() + 6) % 7;
+  const padded: ({ day: string; minutes: number } | null)[] = [
+    ...Array.from({ length: leading }, () => null),
+    ...cells,
+  ];
+
+  const weeks: ({ day: string; minutes: number } | null)[][] = [];
+  for (let index = 0; index < padded.length; index += 7) {
+    weeks.push(padded.slice(index, index + 7));
+  }
+
+  const levelColour = (minutes: number) => {
+    if (minutes <= 0) return "bg-surface-2/50";
+    if (minutes < 120) return "bg-accent/25";
+    if (minutes < 240) return "bg-accent/45";
+    if (minutes < 480) return "bg-accent/70";
+    return "bg-accent-bright";
+  };
+
+  return (
+    <div className="mt-4">
+      <div className="flex gap-1 overflow-x-auto pb-1">
+        {weeks.map((week, weekIndex) => (
+          <div key={weekIndex} className="flex flex-col gap-1">
+            {week.map((cell, dayIndex) =>
+              cell ? (
+                <div
+                  key={cell.day}
+                  title={`${cell.day}: ${formatDuration(cell.minutes)}`}
+                  className={`size-3 rounded-[3px] ${levelColour(cell.minutes)}`}
+                />
+              ) : (
+                <div key={`blank-${weekIndex}-${dayIndex}`} className="size-3" />
+              ),
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3 flex items-center gap-3 text-[9px] text-ink-faint">
+        <span>Less</span>
+        {[0, 60, 180, 300, 600].map((minutes) => (
+          <span key={minutes} className={`size-3 rounded-[3px] ${levelColour(minutes)}`} />
+        ))}
+        <span>More</span>
+      </div>
     </div>
   );
 }

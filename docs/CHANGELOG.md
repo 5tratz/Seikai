@@ -12,6 +12,18 @@ running build reports against the newest published tag, so any `v0.0.2` or later
 
 ### Added
 
+- **Statistics rebuilt around activity.** A range switcher (this week, 30 days, this year, all time),
+  four KPI tiles (playtime, games played, achievements unlocked, perfect games), a play-activity area
+  chart, a streak panel (current and longest run of consecutive days), mastery tiers from Bronze to
+  Diamond, and a 13-week activity heatmap with intensity levels. Everything is derived from sessions
+  Seikai recorded and lists it has read, and the screen says so rather than implying pre-install
+  history.
+- **Collapsible sidebar** with a circular chevron handle on its edge, persisted between launches.
+  Collapsed, it shows icons only with tooltips.
+- **Settings section navigator.** A vertical list on the left highlights the section in view and
+  scrolls to it when clicked.
+- **GitHub Actions CI**: type-check, frontend tests, frontend build, rustfmt, clippy with warnings as
+  errors, and Rust tests on `windows-latest`.
 - **Localization layer.** Typed dictionaries (`src/i18n/locales/en.ts`), a `useT()` hook and a
   persisted language preference with a selector in Settings. English is the only language for now;
   adding another is one file plus a registry entry, and a missing key is a compile error rather than
